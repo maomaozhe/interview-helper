@@ -2,7 +2,7 @@
 id: module-map
 status: current
 scope: workspace
-verified_at: 2026-10-25
+verified_at: 2026-10-27
 sources:
   - path: src/interview_intelligence/mcp_server.py
     symbols: [KnowledgeClient, create_server]
@@ -40,7 +40,7 @@ sources:
   - path: src/interview_intelligence/search/referents.py
     symbols: [build_reference_frame, build_source_item_frame, validated_reference_view, validate_reference_claim]
   - path: src/interview_intelligence/web/assets/app.js
-    symbols: [semanticLibraryRequest, search, renderAssistant]
+    symbols: [semanticLibraryRequest, search, renderAssistant, api, agentQuery]
   - path: src/interview_intelligence/agent/collection_selection.py
     symbols: [CollectionSelection.resolve, CollectionSelection.prepare]
   - path: src/interview_intelligence/analytics/engineering_categories.py
@@ -112,6 +112,8 @@ tests:
   - tests/node/pending-evidence-projection.test.mjs
   - tests/node/engineering-pending-render.test.mjs
   - tests/node/pi-runtime.test.mjs
+  - tests/web/test_query_submission.cjs
+  - tests/web/test_workspace_lifecycle.cjs
 ---
 
 # 模块与验证导航
@@ -200,10 +202,10 @@ tests:
 
 | 改动 | 代码入口与联查范围 | 首选测试 |
 | --- | --- | --- |
-| 会话提交、页面状态 | [app.js](../../src/interview_intelligence/web/assets/app.js)、[core.js](../../src/interview_intelligence/web/assets/core.js)；消息端点与 QueryService 返回契约。候选页刷新按meta恢复，下一页/控件重查用同会话NL及来源run；semantic cursor不能送SQL，router关闭明确失败。业务范围PENDING徽标/原因与工程归属审核分开 | [core](../../tests/web/test_core.cjs)、[候选渲染/恢复/真实回调](../../tests/node/business-scope-pending-render.test.mjs) |
-| SSE、超时、轮询、取消、恢复 | [query-stream.js](../../src/interview_intelligence/web/assets/query-stream.js)、[answer-stream.js](../../src/interview_intelligence/web/assets/answer-stream.js)；journal、events/status/cancel 与完成回执 | [query-stream](../../tests/web/test_query_stream.cjs)、[answer-stream](../../tests/web/test_answer_stream.cjs)；服务端变更加 [query streaming](../../tests/unit/test_query_streaming.py)、[answer streaming](../../tests/integration/test_answer_streaming.py) |
+| 会话提交、页面状态 | [app.js](../../src/interview_intelligence/web/assets/app.js)、[core.js](../../src/interview_intelligence/web/assets/core.js)；消息端点与 QueryService 返回契约。候选页刷新按meta恢复，下一页/控件重查用同会话NL及来源run；清空控件显式传null，改父主题同时清子主题。semantic cursor不能送SQL，router关闭明确失败。业务范围PENDING徽标/原因与工程归属审核分开 | [core](../../tests/web/test_core.cjs)、[候选渲染/恢复/真实回调](../../tests/node/business-scope-pending-render.test.mjs) |
+| SSE、超时、轮询、取消、恢复 | [query-stream.js](../../src/interview_intelligence/web/assets/query-stream.js)、[answer-stream.js](../../src/interview_intelligence/web/assets/answer-stream.js)；journal、events/status/cancel 与完成回执。`agentQuery` 的首次状态读取也绑定取消信号，受理后的停止不等待该读取完成 | [query-stream](../../tests/web/test_query_stream.cjs)、[首次读取取消](../../tests/web/test_query_submission.cjs)、[answer-stream](../../tests/web/test_answer_stream.cjs)；服务端变更加 [query streaming](../../tests/unit/test_query_streaming.py)、[answer streaming](../../tests/integration/test_answer_streaming.py) |
 | Markdown、来源展示 | [markdown.js](../../src/interview_intelligence/web/assets/markdown.js)；来源链接、回答依据和渲染安全 | [markdown](../../tests/web/test_markdown.cjs)、[Web](../../tests/integration/test_web.py) |
-| 管理观测、账号页面 | [admin.js](../../src/interview_intelligence/web/assets/admin.js)、[agent-observability.js](../../src/interview_intelligence/web/assets/agent-observability.js)、[tenant.js](../../src/interview_intelligence/web/assets/tenant.js)；access、observability、tenant | [observability](../../tests/web/test_agent_observability.cjs)、[tenant panel](../../tests/node/tenant-panel.test.mjs)；服务端见账号与观测 |
+| 管理观测、账号页面 | [admin.js](../../src/interview_intelligence/web/assets/admin.js)、[agent-observability.js](../../src/interview_intelligence/web/assets/agent-observability.js)、[tenant.js](../../src/interview_intelligence/web/assets/tenant.js)；access、observability、tenant。工作台API响应绑定账号代次，账号失效后丢弃旧响应，清空来源/诊断并使详情回调和续查状态失效 | [observability](../../tests/web/test_agent_observability.cjs)、[tenant panel](../../tests/node/tenant-panel.test.mjs)、[失效响应隔离](../../tests/web/test_workspace_lifecycle.cjs)；服务端见账号与观测 |
 
 ## 按变更选择验证
 

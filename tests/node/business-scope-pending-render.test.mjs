@@ -104,18 +104,40 @@ test("library semantic next and changed controls use the conversation route rath
   assert.equal(context.semanticLibraryRequest({isCandidatePage:false,cursor:"sql-cursor",routerEnabled:false}),null);
 });
 
+test("semantic candidate controls explicitly clear only the changed filter and reset a changed parent topic",async()=>{
+  const context=await renderer();
+  context.state.libraryConversation={id:"candidate-conversation",version:7};
+  context.crypto={randomUUID:()=>"request"};
+  context.$=()=>({value:"frequency"});
+  for(const field of ["company","round","question_type","response_form","coding_focus","annotation_status","topic_l2"]){
+    const body=context.semanticLibraryRequest({isCandidatePage:true,structured:true,
+      query:"按题意查找候选",filters:{language:"JAVA"},changedField:field,
+      pageSize:5,pipeline:"HYBRID",origin:"candidate-run"});
+    assert.equal(body.filters[field],null,`${field}: selecting all must clear the inherited condition`);
+    assert.equal(body.filters.language,"JAVA");
+    assert.deepEqual(Object.keys(body.filters).sort(),[field,"language"].sort());
+  }
+  const body=context.semanticLibraryRequest({isCandidatePage:true,structured:true,
+    query:"按题意查找候选",filters:{topic_l1:"JVM"},changedField:"topic_l1",
+    pageSize:5,pipeline:"HYBRID",origin:"candidate-run"});
+  assert.equal(body.filters.topic_l1,"JVM");
+  assert.equal(body.filters.topic_l2,null,"a previous subtopic must not constrain the new parent");
+});
+
 test("actual library restore and next keep a SEARCH cursor out of SQL when the router is enabled or disabled",async()=>{
   const source=await readFile(new URL("../../src/interview_intelligence/web/assets/app.js",import.meta.url),"utf8");
   for(const enabled of [true,false]){
     const context=await renderer(),nodes=new Map(),calls=[];
     const node=id=>{
       if(!nodes.has(id))nodes.set(id,{value:({query:"按题意查找候选","result-limit":"5","search-pipeline":"HYBRID_RERANK"})[id] || "",
-        options:[],replaceChildren(){},querySelectorAll:()=>[]});
+        options:[],replaceChildren(){},append(){},querySelectorAll:()=>[]});
       return nodes.get(id);
     };
     Object.assign(context,{$:node,filters:()=>({}),healthSnapshot:{query_router_enabled:enabled},
       libraryInitialized:false,libraryProgress:null,searchController:null,AbortController,
       crypto:{randomUUID:()=>"request"},sessionStorage:{setItem(){}},
+      document:{createElement:()=>({})},
+      startQueryProgress:()=>({update(){},complete:async()=>{},finish(){}}),
       notice(){},loading:()=>"loading",empty:()=>"empty",refreshWorkspaceForResult:async()=>{},
       api:async path=>{calls.push({kind:"api",path});throw new Error("unexpected SQL/API route");},
       listWithContext:async()=>{calls.push({kind:"SQL"});throw new Error("unexpected SQL route");},
@@ -130,6 +152,13 @@ test("actual library restore and next keep a SEARCH cursor out of SQL when the r
         pagination:{kind:"semantic_candidates",next_cursor:"signed-semantic-cursor"}}}});
     assert.equal(context.state.libraryCandidatePage,true);
     assert.equal(context.state.nextCursor,"signed-semantic-cursor");
+    if(enabled){
+      await context.search(null,true,"company");
+      assert.equal(calls[0].body.filters.company,null,"the real control callback must send the clear");
+      calls.length=0;
+      context.state.libraryConversation.version=7;
+      context.state.nextCursor="signed-semantic-cursor";
+    }
     await context.search(context.state.nextCursor);
     if(enabled){
       assert.equal(calls.length,1);assert.equal(calls[0].kind,"agent");

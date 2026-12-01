@@ -9,7 +9,7 @@ const apiSource = app.slice(app.indexOf('async function api('), app.indexOf('\nf
 
 async function requestParams(params) {
   let requested;
-  const context = vm.createContext({URL, performance, window: {},
+  const context = vm.createContext({URL, performance, DOMException, state: {workspaceEpoch: 0}, window: {},
     document: {baseURI: 'http://localhost:8011/'},
     fetch: async url => {
       requested = url;

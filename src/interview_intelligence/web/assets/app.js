@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const pickFilters = window.InterviewWorkspace.pickFilters;
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const labels = {UNSEEN:"未复习", WEAK:"薄弱", REVIEWED:"已复习", MASTERED:"已掌握", KNOWLEDGE:"知识", PRINCIPLE:"原理", SCENARIO:"场景", SYSTEM_DESIGN:"系统设计", PROJECT:"项目", ALGORITHM:"算法", AI:"AI", HR:"HR", OTHER:"其他", INCLUDED:"已生效", PENDING:"尚未生效", EXCLUDED:"已排除", NEEDS_REVIEW:"待核验", QUEUED:"排队中", RUNNING:"导入中", SUCCEEDED:"已完成", FAILED:"失败", PARTIAL_FAILURE:"部分失败", IRRELEVANT:"检索偏题", TAG:"标签问题", DEDUP:"归并问题", SOURCE:"来源问题", HYBRID:"混合检索", BM25:"关键词检索", DENSE:"语义检索", HYBRID_RERANK:"混合检索 + 重排", CORE:"核心", COMMON:"常见", LONG_TAIL:"长尾"};
-const state = {page:"library", taxonomy:{}, topicLabels:{}, documents:[], selected:new Set(), feedback:[], detail:null, diagnostic:null, feedbackContext:null, searchSequence:0, detailSequence:0, sourceSequence:0, rows:[], chatBusy:false, chatContinuation:null, ingestBusy:false, libraryConversation:null, chatConversation:null, listRequest:null, nextCursor:null};
+const state = {workspaceEpoch:0, page:"library", taxonomy:{}, topicLabels:{}, documents:[], selected:new Set(), feedback:[], detail:null, diagnostic:null, feedbackContext:null, searchSequence:0, detailSequence:0, sourceSequence:0, rows:[], chatBusy:false, chatContinuation:null, ingestBusy:false, libraryConversation:null, chatConversation:null, listRequest:null, nextCursor:null};
 state.usageRows=[];
 let usageSequence=0,usageOffset=0,usageSnapshot=null;
 let workspaceInitialized=false,libraryInitialized=false;
@@ -33,6 +33,8 @@ function renderHealth(incoming) {
 }
 
 async function api(path, {method="GET", params={}, body, signal}={}) {
+  const epoch=state.workspaceEpoch;
+  const assertCurrent=()=>{if(epoch!==state.workspaceEpoch)throw new DOMException("账号状态已变化，已忽略之前的响应。","AbortError");};
   const url = new URL(path.replace(/^\/+/, ""), document.baseURI);
   for (const [key,value] of Object.entries(params)) {
     for(const item of Array.isArray(value) ? value : [value]) {
@@ -42,9 +44,11 @@ async function api(path, {method="GET", params={}, body, signal}={}) {
   const started = performance.now();
   let response;
   try { response = await fetch(url, {method, headers:body ? {"Content-Type":"application/json"} : {}, body:body ? JSON.stringify(body) : undefined, signal}); }
-  catch(error) { if (error.name === "AbortError") throw error; throw new Error("无法连接本机服务，请检查服务状态后重试。"); }
+  catch(error) { assertCurrent(); if (error.name === "AbortError") throw error; throw new Error("无法连接本机服务，请检查服务状态后重试。"); }
+  assertCurrent();
   let payload;
-  try { payload = await response.json(); } catch { throw new Error("服务返回了无法读取的响应，请刷新后重试。"); }
+  try { payload = await response.json(); } catch(error) { assertCurrent(); if(error.name==="AbortError")throw error; throw new Error("服务返回了无法读取的响应，请刷新后重试。"); }
+  assertCurrent();
   if (!response.ok) {
     const messages = {MODEL_PROVIDER_TIMEOUT:"模型返回较慢，本次请求超时，请稍后重试。", MODEL_PROVIDER_UNAVAILABLE:"模型接口暂时不可用，请稍后重试。", STREAM_INCOMPLETE:"模型响应中断，未使用不完整的结果，请重试。", MODEL_OUTPUT_TRUNCATED:"模型响应未完整返回，请重试。", INDEX_NOT_READY:"题库与索引正在同步，请稍后重试。统计浏览仍可使用。", SOURCE_SNAPSHOT_MISSING:"这份来源快照暂时不可用。", SNAPSHOT_CHANGED:"语料正在更新，请重新查询。", MODEL_CONFIGURATION_INCOMPLETE:"模型尚未配置完整，暂时不能开始导入。", VALIDATION_ERROR:"提交内容不符合要求，请检查输入和筛选条件。"};
     const code = payload.error?.code;
@@ -109,7 +113,9 @@ async function agentQuery(body,signal,kind,onStage=()=>{}) {
   }
   const runId=accepted.data.run_id;
   const cancel=()=>api(`api/runs/${encodeURIComponent(runId)}/cancel`,{method:"POST"}).catch(()=>{});
-  const snapshot=(await api(`api/runs/${encodeURIComponent(runId)}`)).data;
+  let snapshot;
+  try{snapshot=(await api(`api/runs/${encodeURIComponent(runId)}`,{signal})).data;}
+  catch(error){if(signal?.aborted)cancel();throw error;}
   if(signal?.aborted){cancel();throw new DOMException("查询已取消","AbortError");}
   const result=await window.InterviewQueryStream.watchQueryRun({
     url:new URL(`api/runs/${encodeURIComponent(runId)}/events`,document.baseURI),snapshot,signal,cancel,
@@ -326,7 +332,7 @@ $("annotations-publish").addEventListener("click",async()=>{
     notice("annotations-notice",`已发布 ${response.data.published} 条核验分类。`,"info");await loadAnnotations();
   }catch(error){notice("annotations-notice",error.message,"error");$("annotations-publish").disabled=false;}
 });
-function semanticLibraryRequest({isCandidatePage,cursor,structured,query,filters,pageSize,pipeline,origin,routerEnabled=true}) {
+function semanticLibraryRequest({isCandidatePage,cursor,structured,query,filters,pageSize,pipeline,origin,changedField=null,routerEnabled=true}) {
   if(!isCandidatePage || !(cursor || structured && query))return null;
   if(!routerEnabled)throw new Error("当前候选分页需要查询服务，请恢复查询服务后重试。");
   if(!state.libraryConversation?.id || !Number.isInteger(state.libraryConversation.version))
@@ -334,8 +340,13 @@ function semanticLibraryRequest({isCandidatePage,cursor,structured,query,filters
   if(cursor)return {message:"下一页",request_id:crypto.randomUUID(),
     conversation_id:state.libraryConversation.id,expected_version:state.libraryConversation.version};
   if(!origin)throw new Error("当前候选页的查询身份缺失，请重新检索。");
+  // Omitted filters inherit the original query scope. An emptied control must
+  // carry an explicit clear, just as it does on the SQL list path.
+  const explicitFilters={...filters};
+  if(changedField)explicitFilters[changedField]=filters?.[changedField] ?? null;
+  if(changedField==="topic_l1")explicitFilters.topic_l2=null;
   const sort={frequency:"按频次排序",importance:"按重要性排序",gap:"按薄弱排序"}[$("browse-sort").value];
-  return {message:["重新检索",sort].filter(Boolean).join("，"),filters,page_size:pageSize,pipeline,
+  return {message:["重新检索",sort].filter(Boolean).join("，"),filters:explicitFilters,page_size:pageSize,pipeline,
     request_id:crypto.randomUUID(),conversation_id:state.libraryConversation.id,
     expected_version:state.libraryConversation.version,requery_of_run_id:origin};
 }
@@ -366,7 +377,7 @@ async function search(cursor=null, structured=false, changedField=null,retryBody
       state.listRequest=window.InterviewWorkspace.listRequestFor(response);
     } else if(candidatePage && (cursor || structured && query)) {
       const body=semanticLibraryRequest({isCandidatePage:candidatePage,cursor,structured,query,
-        filters:params,pageSize:limit,pipeline,origin:originRunId,routerEnabled:Boolean(healthSnapshot?.query_router_enabled)});
+        filters:params,pageSize:limit,pipeline,origin:originRunId,changedField,routerEnabled:Boolean(healthSnapshot?.query_router_enabled)});
       response=await agentQuery(body,searchController.signal,"library",phase=>progress?.update(phase));
       if(sequence!==state.searchSequence)return;
       state.listRequest=null;
@@ -964,16 +975,19 @@ async function init(){
   if(restored || state.page==="library")await search(null,false,null,null,restored);
 }
 window.addEventListener("interview:tenant-expired",()=>{
+  ++state.workspaceEpoch;
   searchController?.abort();chatController?.abort();
   ++state.searchSequence;++historySequence;++historyOpenSequence;
+  ++state.detailSequence;++state.sourceSequence;
   ++usageSequence;state.usageRows=[];usageSnapshot=null;usageOffset=0;
   workspaceInitialized=false;libraryInitialized=false;
   state.libraryConversation=null;state.chatConversation=null;state.chatContinuation=null;
+  state.libraryCandidatePage=false;state.nextCursor=null;state.listRequest=null;
   state.feedback=[];state.feedbackContext=null;state.detail=null;state.rows=[];state.diagnostic=null;
-  for(const id of ["chat-messages","conversation-list","feedback-list","preferences-list","query-memory-list","detail-content","results"]){$(id).replaceChildren();}
+  for(const id of ["chat-messages","conversation-list","feedback-list","preferences-list","query-memory-list","detail-content","results","source-content","source-title","source-caption","diagnostics-content"]){$(id).replaceChildren();}
   $("usage-results").replaceChildren();$("usage-window").textContent="登录后读取个人统计";$("usage-caption").textContent="";
   for(const id of ["usage-candidate-total","usage-unreturned-total","usage-unreviewed-total","usage-due-total"])$(id).textContent="—";
   for(const id of ["detail-dialog","source-dialog","feedback-dialog"]){if($(id).open)$(id).close();}
-  $("chat-input").value="";$("history-query").value="";$("chat-retry").hidden=true;$("query-retry").hidden=true;
+  $("query").value="";$("chat-input").value="";$("history-query").value="";$("chat-retry").hidden=true;$("query-retry").hidden=true;
 });
 init();
