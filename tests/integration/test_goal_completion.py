@@ -180,6 +180,34 @@ def test_direct_result_completes_in_one_read_without_requiring_answer_generation
     assert finished["facts"]["meta"]["counts"]["occurrences"] == 2
 
 
+def test_direct_search_delivers_all_18_rows_without_answer_restatement(monkeypatch):
+    service, _, _ = make_service()
+    install_zero_search(service, monkeypatch, eligible=18)
+    rows = [{"canonical_question_id": f"q{number:02d}",
+             "canonical_text": f"线上根因 Agent 相关候选题 {number}",
+             "variants": [], "occurrence_count": 1, "sources": []}
+            for number in range(1, 19)]
+    monkeypatch.setattr("interview_intelligence.agent.query_service.search_questions", lambda *args, **kwargs: {
+        "data": rows, "meta": {"pipeline": "HYBRID_RERANK", "eligible_count": 18,
+            "candidate_count": 18, "candidate_verification_status": "COMPLETE",
+            "rerank_status": "COMPLETED", "invalid_candidate_count": 0}})
+    direct = UserGoal(objective="找出线上根因 Agent 相关题并全部返回", response_mode="DIRECT_RESULT")
+    run = begin(service, "direct-search-18", message=direct.objective)
+    result = service.execute(run, "search_questions", QuerySpec(action="SEARCH", user_goal=direct,
+        search_query="线上根因 Agent", page_size=20, final=True))
+    assert run.terminal and run.completion["status"] == "COMPLETE"
+    assert len(result["facts"]["data"]) == 18
+    assert result["facts"]["data"][5]["canonical_text"] == "线上根因 Agent 相关候选题 6"
+    assert result["facts"]["data"][17]["canonical_text"] == "线上根因 Agent 相关候选题 18"
+    assert run.state["current_page_ids"] == [row["canonical_question_id"] for row in rows]
+    assert len(result["facts"]["meta"]["harness"]["evidence"]) == 5
+    assert "本次结果来自检索候选，不代表题库全部匹配题" in result["answer"]
+    finished = service.finish(run, provider="fixture")
+    assert len(finished["facts"]["data"]) == 18
+    assert "components" not in finished["facts"]
+    assert [trace["name"] for trace in finished["tool_trace"]] == ["search_questions"]
+
+
 def test_clarification_and_committed_review_are_distinct_from_a_completed_answer():
     service, _, _ = make_service()
     unclear = begin(service, "waiting-for-scope", message="分析一下题目情况")

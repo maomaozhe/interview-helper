@@ -24,9 +24,11 @@ class UserGoal(StrictModel):
     response_mode: Literal["DIRECT_RESULT", "SYNTHESIS"] = Field(default="SYNTHESIS", description=(
         "Choose from the entire user objective before selecting a tool. DIRECT_RESULT is only for one "
         "authoritative result that alone satisfies every requested outcome in one filter scope. "
-        "Multiple scopes, a list plus separate totals, comparisons, explanations or analysis require "
-        "SYNTHESIS: gather all needed evidence, then submit ANSWER. A COUNT or LIST action does not "
-        "by itself imply DIRECT_RESULT."))
+        "A pure semantic find/filter/list request, including 'most relevant' or 'return all matches', "
+        "is DIRECT_RESULT: return the complete SEARCH receipt without an ANSWER restatement. Multiple "
+        "scopes, a list plus separate totals, comparisons, explanations or analysis require SYNTHESIS: "
+        "gather all needed evidence, then submit ANSWER. A COUNT or LIST action does not by itself "
+        "imply DIRECT_RESULT."))
 
 
 def bind_goal(run, proposal: UserGoal | None, *, structured=False):

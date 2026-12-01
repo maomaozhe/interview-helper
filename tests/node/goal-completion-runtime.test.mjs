@@ -23,7 +23,7 @@ const plans={
   answer:{...common,action:"ANSWER",question_ids:[],final:true,answer_text:"目前确认4道，现有证据不能确认只有4道。",
     answer_kind:"EXPLAIN",answer_basis:"CORPUS",evidence_tool_ordinals:[1,2,3]},
 };
-const tools={COUNT:"get_question_count",LIST:"list_questions",DETAILS:"get_question_details",ANSWER:"answer_question"};
+const tools={COUNT:"get_question_count",LIST:"list_questions",SEARCH:"search_questions",DETAILS:"get_question_details",ANSWER:"answer_question"};
 
 function stream(planned){
   const provider=fauxProvider();provider.setResponses(planned.map(plan=>fauxAssistantMessage(fauxToolCall(tools[plan.action],plan))));
@@ -124,6 +124,31 @@ test("host terminal completion ends a direct result even when the plan proposed 
   const result=await runQuery({run_id:"host-final",schema,prompt:"List the requested questions.",max_model_calls:4,
     context:{message:"列出这些题"}},{hostUrl:h.url,token:"synthetic",streamFn:fake.fn});
   assert.equal(result.completed,true);assert.equal(result.provider_calls,1);assert.equal(h.received.length,1);
+});
+
+test("a direct semantic list stops after one SEARCH while the host retains all 18 rows",async t=>{
+  const plan={...common,action:"SEARCH",search_query:"线上根因 Agent",pipeline:"HYBRID_RERANK",final:true,
+    user_goal:{objective:"找出线上根因 Agent 相关题并全部返回",response_mode:"DIRECT_RESULT"}};
+  const rows=Array.from({length:18},(_,index)=>({canonical_question_id:`q${index+1}`,
+    canonical_text:`线上根因 Agent 相关候选题 ${index+1}`}));
+  let delivered;
+  const h=await host(t,(received,ordinal)=>{
+    delivered=receipt(received,ordinal,{terminal:true});
+    delivered.facts.data=rows;
+    delivered.facts.meta.harness.session.current_page_ids=rows.map(row=>row.canonical_question_id);
+    delivered.facts.meta.harness.evidence=rows.slice(0,5);
+    return delivered;
+  });
+  const fake=stream([plan]);
+  const result=await runQuery({run_id:"direct-search-18",schema,prompt:"Return every relevant candidate directly.",
+    max_model_calls:4,context:{message:plan.user_goal.objective}},
+    {hostUrl:h.url,token:"synthetic",streamFn:fake.fn});
+  assert.equal(result.completed,true);assert.equal(result.provider_calls,1);assert.equal(result.tool_calls,1);
+  assert.deepEqual(h.received.map(received=>received.action),["SEARCH"]);
+  assert.equal(delivered.facts.data.length,18);
+  assert.equal(delivered.facts.data[5].canonical_text,"线上根因 Agent 相关候选题 6");
+  assert.equal(delivered.facts.data[17].canonical_text,"线上根因 Agent 相关候选题 18");
+  assert.equal(delivered.facts.meta.harness.evidence.length,5);
 });
 
 test("a host supplied planning budget exhausts without accepting a nonterminal result",async t=>{
