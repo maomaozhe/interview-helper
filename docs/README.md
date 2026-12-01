@@ -39,13 +39,13 @@ sources:
 | 已有远端环境维护、可选模型和账号配置 | [SSH](deployment-ssh.md) · [Qwen 专项](deployment-qwen.md) · [账号与个人模型](tenants.md) |
 | 通用评测、候选实验与历史复现 | [评测入口分类](../eval/README.md#入口分类通用评测候选实验与历史复现) · [标注指南](annotation-guide.md) |
 | 产品目标与验收契约 | [V1 规范](implementation-spec-v1.md) · [原始需求](requirements/interview-intelligence-v1-source.md) |
-| 展示项目 | [简历与面试说明](resume-project-experience.md) · [截图出处](images/README.md) |
+| 展示项目 | [简历与面试说明](resume-project-experience.md) · [面试速读与深挖](interview-preparation.md) · [截图出处](images/README.md) |
 
 <details>
 <summary>按需查阅：专项设计、未完成提案与历史证据</summary>
 
-- [plans](plans/) 同时保留专项契约、未实施提案及少量原始验收；先核对页内日期和适用范围，实施/发布结论查 [当前状态](status/current.md#按问题查看证据)。
-- 长期取舍在 [decisions](decisions/)，日期验收在 [verification](verification/)；追原问题、历史报告及旧编号用 [来源映射](retrospectives/SOURCE-MAP.md)。历史文件保留原路径。
+- [plans](plans/) 保留专项契约与仍在跟踪的方案；新完成的验收移入 [verification](verification/) 并在 [索引](verification/README.md) 登记，旧页按原日期理解。
+- 长期取舍在 [decisions](decisions/)，日期验收在 [verification](verification/README.md)；追原问题、历史报告及旧编号用 [来源映射](retrospectives/SOURCE-MAP.md)。历史文件保留原路径。
 - 早期 [实施流水](implementation-status.md)、[故障摘记](bad-cases.md)、[查询 Agent 复盘](retrospectives/2026-10-04-query-agent.md) 保留独有证据，按原日期理解。
 
 </details>
@@ -57,3 +57,11 @@ sources:
 - 当前知识页保留 `id/status/scope/verified_at/sources`，来源写仓库相对路径和关键符号，测试路径可放 `tests`。核对正文后才改日期。
 - 当前实现以源码与装配为准，目标行为查有效规范，部署/质量查对应环境证据；冲突写明范围。`verified_at` 是源码或来源核对日期，不代表部署验收。
 - 记录归并和清理边界见 [工作方式](reference/agent-workflow.md#将有复用价值的结果沉淀)；复盘格式见 [新增与维护](retrospectives/README.md#新增与维护)。文档检查命令统一见 [验证入口](../AGENTS.md#验证入口)。
+
+新文档放哪里：
+
+- 未完成的方案、规格、检查点 → `plans/`；完成后把结论移入 `verification/` 并登记索引，`plans/` 页标注状态，不再积压已完成验收。
+- 一次性验收、回归、发布证据 → `verification/`，按 `YYYY-MM-DD-主题.md` 命名；原始回执留在 `data/reports/`，只把结论和可复现命令入库。
+- 故障、根因、修复方法与防复发 → `retrospectives/`。
+- 长期取舍与未采用方案 → `decisions/`。
+- “今天是什么状态”只写 `status/current.md`；逐日材料进 `status/history.md`，current 页不再追加流水。
