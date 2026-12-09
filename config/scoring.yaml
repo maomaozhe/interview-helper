@@ -1,3 +1,4 @@
+# 运行时不加载。排名权重在 analytics/ranking.py。见 docs/reference/runtime-config.md。
 version: importance_v1
 frequency_weight: 0.5
 company_coverage_weight: 0.3

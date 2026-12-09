@@ -11,6 +11,8 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync --locked --extra dev --python 3.12
       - run: uv run --locked --extra dev python scripts/check-docs.py
+      - run: uv run --locked --extra dev python scripts/check-eval-assets.py
+      - run: uv run --locked --extra dev python -m eval census --output data/reports/ci-census
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

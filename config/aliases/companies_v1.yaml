@@ -1,3 +1,4 @@
+# 运行时不加载。公司别名在 company.py 的 COMPANY_ALIASES。见 docs/reference/runtime-config.md。
 version: v1
 aliases:
   字节跳动: 字节

@@ -2,6 +2,20 @@
 
 搭建规范见 [spec](../docs/plans/2026-10-05-evaluation-system-spec.md)，标注口径见 [指南](../docs/annotation-guide.md)。所有命令在仓库根目录运行；Windows 可将 `python` 换成 `.venv\Scripts\python.exe`，或用 `uv run --locked --extra dev python`。
 
+## 现在就跑
+
+先分清五层，不要用上一层的通过代替下一层：
+
+| 层 | 命令 | 证明什么 |
+| --- | --- | --- |
+| 工程回归 | `python -m pytest -q` 与 `node --test tests/node/*.test.mjs tests/web/test_*.cjs` | 代码契约。私有输入缺失时相关测试跳过 |
+| 合成流程 | `python -m eval demo --output <新目录>` | 六模块评分和报告能跑。门槛保持 `NOT_ELIGIBLE` |
+| 封存字节 | `python scripts/check-eval-assets.py` | 私有 `data/gold` 封存和 `data/snapshots` 文件名哈希未被改写。公开仓跳过 |
+| 快照普查 | `python -m eval census --output <新目录>` | 已导出 facts 的来源哈希、引用 span 和计数。零模型。公开仓跳过 |
+| 真实模型 | `python -m eval run <suite.json> --output <新目录> --allow-live` | 只有显式预算、隔离账号和部署证明之后才是质量结论 |
+
+完整 V1 语义门禁仍然是阻断。普查通过只说明导出快照内部一致。
+
 ## 入口分类：通用评测、候选实验与历史复现
 
 本页是评测与实验的统一入口；完整应用运行使用 [普通 Compose](../docs/development.md#推荐完整运行普通-compose)，当前能力、部署和质量结论见 [状态页](../docs/status/current.md)，默认版本见 [运行配置](../docs/reference/runtime-config.md)。评测脚本、候选提示词和历史配方继续保留，存在于目录中不表示已启用或适合直接运行。

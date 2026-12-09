@@ -18,7 +18,8 @@ CORE = (
     "docs/README.md", "docs/architecture/system.md", "docs/architecture/data-model.md",
     "docs/architecture/ingestion-flow.md", "docs/architecture/query-flow.md",
     "docs/reference/module-map.md", "docs/reference/invariants.md",
-    "docs/reference/runtime-config.md", "docs/reference/agent-workflow.md", "docs/status/current.md",
+    "docs/reference/runtime-config.md", "docs/reference/agent-workflow.md",
+    "docs/reference/ai-map.md", "docs/status/current.md",
 )
 DEFAULTS = (*CORE, "AGENTS.md", "README.md", "eval/README.md", "docs/retrospectives/README.md")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")

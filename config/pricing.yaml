@@ -1,3 +1,4 @@
+# 运行时不加载，价格也未验证。见 docs/reference/runtime-config.md。
 version: unverified
 currency: CNY
 models: {}

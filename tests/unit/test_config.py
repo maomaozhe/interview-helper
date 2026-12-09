@@ -16,6 +16,12 @@ def test_corpus_path_rejects_parent_traversal(tmp_path):
         c.resolve_corpus_path(root, "../secret.md")
 
 
+def test_blank_budget_strings_from_dotenv_are_unset():
+    settings = config_module().Settings(max_model_calls="", max_model_tokens="  ")
+    assert settings.max_model_calls is None
+    assert settings.max_model_tokens is None
+
+
 def test_model_preflight_rejects_missing_budget_and_dimension():
     c = config_module()
     with pytest.raises(ValueError):

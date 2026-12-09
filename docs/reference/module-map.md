@@ -2,7 +2,7 @@
 id: module-map
 status: current
 scope: workspace
-verified_at: 2026-10-27
+verified_at: 2026-12-09
 sources:
   - path: src/interview_intelligence/mcp_server.py
     symbols: [KnowledgeClient, create_server]
@@ -114,6 +114,8 @@ tests:
   - tests/node/pi-runtime.test.mjs
   - tests/web/test_query_submission.cjs
   - tests/web/test_workspace_lifecycle.cjs
+  - tests/unit/test_snapshot_census.py
+  - tests/unit/test_eval_assets.py
 ---
 
 # 模块与验证导航
@@ -218,6 +220,7 @@ Python 用 `uv run --locked --extra dev python -m pytest -q <文件...>`；Node 
 | 位置 | 适用任务 | 入口 |
 | --- | --- | --- |
 | `eval/` | suite 预检/运行/恢复、采集、逐轮题单、最终回答、比较与门禁 | [手册](../../eval/README.md#多轮题单与最终回答) 的 `python -m eval`；编排见 [suite](../../eval/suite.py)，首选 [suite 测试](../../tests/unit/test_evaluation_suite.py)；逐轮来源见 [query_results](../../eval/query_results.py)、[多轮测试](../../tests/unit/test_query_result_multiturn.py)，最终回答见 [answer_quality](../../eval/answer_quality.py)、[真实主机离线集成](../../tests/integration/test_evaluation_goal_quality.py)；独立审核随报告封存并参与复算、恢复与比较覆盖检查。评分及门禁见 [evaluation system](../../tests/unit/test_evaluation_system.py)、[release gate](../../tests/unit/test_release_gate.py)，采集见 [collectors](../../tests/integration/test_evaluation_collectors.py) |
+| `eval/census.py`、`scripts/check-eval-assets.py` | 私有快照的哈希/引用/计数普查，以及金标封存字节检查。公开仓缺数据时跳过，不调用模型 | [普查](../../tests/unit/test_snapshot_census.py)、[封存](../../tests/unit/test_eval_assets.py)；入口见 [AI 地图](ai-map.md) |
 | `evals/agent_gold/` | 来源审阅、独立标注、对齐和裁决配方 | [README](../../evals/agent_gold/README.md) |
 | [evals/project_quality/](../../evals/project_quality/) | 绑定数据与候选的实验编排 | `run_refinement.py`、`source_iteration.py` |
 | `scripts/evaluate_*` | 场景验收、历史回放 | 按 [评测入口分类](../../eval/README.md#入口分类通用评测候选实验与历史复现) 选择脚本 |

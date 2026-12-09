@@ -41,6 +41,9 @@ def main(argv=None):
     gate.add_argument("--legacy", action="store_true")
     gate.add_argument("--root", type=Path, default=Path("."), help="bundle相对路径的根；历史bundle通常为仓库根")
     gate.add_argument("--output", type=Path, help="另存机器可读检查结果，文件须不存在")
+    census = commands.add_parser("census", help="核对已导出语料快照的哈希、引用和计数；不访问数据库或模型")
+    census.add_argument("--snapshot", type=Path, help="含 facts.json 的快照目录；缺省时使用私有 r295 导出")
+    census.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "preflight":
@@ -57,6 +60,17 @@ def main(argv=None):
             from eval.query_results import build_query_results
             result = build_query_results(args.snapshot, args.reviews, args.recipe, args.output,
                                          authorization=read_json(args.authorization))
+        elif args.command == "census":
+            from eval.census import DEFAULT_SNAPSHOT, write_census
+            from eval.common import write_json
+            snapshot = args.snapshot or DEFAULT_SNAPSHOT
+            if not (snapshot / "facts.json").is_file():
+                result = {"status": "SKIPPED" if args.snapshot is None else "FAIL",
+                          "reason": "SNAPSHOT_FACTS_ABSENT"}
+                args.output.mkdir(parents=True, exist_ok=False)
+                write_json(args.output / "report.json", result)
+            else:
+                result = write_census(snapshot, args.output)
         elif args.command == "profile-latency":
             from eval.latency import compare_latency
             result = compare_latency(args.before, args.after)
@@ -84,7 +98,7 @@ def main(argv=None):
             require(not args.output.exists(), "OUTPUT_ALREADY_EXISTS")
             write_json(args.output, result)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 2 if result.get("status") in {"BLOCKED", "INVALID"} else 0
+        return 2 if result.get("status") in {"BLOCKED", "INVALID", "FAIL"} else 0
     except (ValueError, OSError, KeyError, TypeError) as error:
         # Local input validation is useful; never echo arbitrary provider exception text.
         from eval.validate_gold import GoldValidationError

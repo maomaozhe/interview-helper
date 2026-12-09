@@ -2,7 +2,7 @@
 id: current-project-status
 status: current
 scope: workspace-and-scoped-ssh-runtime-evidence
-verified_at: 2026-11-02
+verified_at: 2026-12-09
 runtime_verified: false
 sources:
   - path: docs/status/history.md
@@ -67,6 +67,11 @@ sources:
     symbols: [main]
   - path: prompts/query_agent_v15.md
   - path: docs/plans/2026-10-15-evaluation-readiness.md
+  - path: docs/reference/ai-map.md
+  - path: eval/census.py
+    symbols: [audit_snapshot, write_census]
+  - path: scripts/check-eval-assets.py
+    symbols: [gold_issues, snapshot_issues, main]
 ---
 
 # 当前工作区状态与证据入口
@@ -75,6 +80,7 @@ sources:
 
 ## 最新进展
 
+- **2026-12-09**：私有仓已带回语料和金标。今天先读 [AI 地图](../reference/ai-map.md)：公开仓只有代码，私有仓才有 `md/` 与 `data/gold`。r295 导出为 172 篇纳入、187 场、2,807 次提问、2,482 道标准题；本地空库 revision 0 不是这个数字。Windows 封存的金标文件用 `.gitattributes` 的 `eol=crlf` 保持原字节。`python -m eval census` 核对这份快照且不调用模型。完整 V1 语义门禁仍未通过。
 - **2026-11-02**：纯按题意找题、筛题、列题一律使用 `DIRECT_RESULT + SEARCH`、`final=true`，由主机直接交付完整回执，不再为复述题单调用 ANSWER。提示词 v18 与目标契约同步，取舍和未采用方案见[决策记录](../decisions/2026-11-02-direct-semantic-result.md)。
 - **2026-10-27**：修复候选页筛选无法清除、账号失效后迟到响应回填、首次状态读取/正文读取期间无法及时取消三类 Web 问题。源码修复、回归证据与未覆盖边界见[体检验收](../verification/2026-10-27-project-review.md)；面试口径见[面试速读与深挖](../interview-preparation.md)。
 - **2026-10-26**：本机 v18 完成 20 组 / 41 轮真实多轮评测，累计 192 次调用、1,775,441 token；严格门禁保留 7 PASS / 10 FAIL / 3 UNKNOWN，语义检索仍有漏召回，完整 V1 未通过。详见[状态流水](history.md)与[20 组诊断](../plans/2026-10-15-evaluation-readiness.md#20-组真实多轮诊断2026-10-26实施前)。

@@ -4,7 +4,7 @@
 
 ## 从哪里开始
 
-从 [知识库导航](docs/README.md#日常开发入口) 选本次任务，已有明确模块时直接查 [代码与测试](docs/reference/module-map.md)。排障先按 [症状](docs/retrospectives/README.md#按症状快速查找) 找已有 PIT。
+从 [AI 地图](docs/reference/ai-map.md) 确认仓库、可跑命令和不要误读的边界，再按 [知识库导航](docs/README.md#日常开发入口) 选任务。已有明确模块时直接查 [代码与测试](docs/reference/module-map.md)。排障先按 [症状](docs/retrospectives/README.md#按症状快速查找) 找已有 PIT。
 
 **找到相关契约、代码入口和首选测试后，转源码核查。** 只有跨模块行为不清时补读架构/数据流；改模型或默认值时查 [运行配置](docs/reference/runtime-config.md)，判断项目现状时才查 [状态页](docs/status/current.md)。历史 `plans/`、`verification/`、`vendor/` 和 `data/reports/` 按需追证，不逐篇通读。
 

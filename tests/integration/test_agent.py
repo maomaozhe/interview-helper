@@ -1,3 +1,5 @@
+from datetime import date
+
 from interview_intelligence.agent.service import AgentService
 from interview_intelligence.domain.models import Interview
 from interview_intelligence.domain.models import CorpusState, UserRevision
@@ -5,10 +7,13 @@ from sqlalchemy import select
 from test_analytics import seed_corpus
 import pytest
 
+# Seed interviews are dated 2026-08. The window must not follow the wall clock.
+SEEDED_CLOCK = date(2026, 9, 30)
+
 
 def test_recent_topic_question_routes_to_sql_stats():
     db, _, _ = seed_corpus()
-    agent = AgentService(db)
+    agent = AgentService(db, as_of=SEEDED_CLOCK)
     result = agent.chat("最近三个月 Redis 高频题有哪些？")
     assert result["intent"] == "ANALYTICS"
     assert result["tool_trace"][0]["name"] == "query_question_stats"
@@ -94,6 +99,6 @@ def test_explicit_frequency_query_keeps_sql_statistics_with_planner_enabled():
     class Planner:
         def plan(self, *args):
             raise AssertionError("Frequency must come from SQL, not a retrieval sample")
-    result = AgentService(db, planner=Planner()).chat("最近三个月 Redis 高频题有哪些？")
+    result = AgentService(db, planner=Planner(), as_of=SEEDED_CLOCK).chat("最近三个月 Redis 高频题有哪些？")
     assert result["intent"] == "ANALYTICS"
     assert result["facts"]["sample_counts"]["occurrences"] == 2

@@ -7,6 +7,7 @@
 ## 环境与配置
 
 - Python 3.12，依赖锁定于 `uv.lock`；开发工具使用 `uv sync --locked --extra dev`。
+- 不调用模型的验收是 `python scripts/check-eval-assets.py` 和 `python -m eval census --output <新目录>`。公开仓没有私有快照时这两条跳过；合成六模块仍用 `python -m eval demo`。入口和边界见 [AI 地图](reference/ai-map.md)。
 - 本地构建 Pi 需要 Node ≥22.19，依赖锁定于 `package-lock.json`；构建步骤在 Linux / WSL 中验证。
 - 唯一推荐的完整运行方式为仓库根 [compose.yaml](../compose.yaml)：FastAPI、Pi sidecar、worker、PostgreSQL、Elasticsearch。Windows 使用 WSL 中的 Docker；下面的启动脚本也是这套 Compose 的封装。
 

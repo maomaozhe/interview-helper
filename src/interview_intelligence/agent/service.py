@@ -18,12 +18,17 @@ from interview_intelligence.search.service import search_questions
 
 
 class AgentService:
-    def __init__(self, database, retriever=None, *, user_id: str = "local", planner=None):
+    def __init__(self, database, retriever=None, *, user_id: str = "local", planner=None,
+                 as_of: date | None = None):
         self.database = database
         self.retriever = retriever
         self.user_id = user_id
         self.planner = planner
+        self.as_of = as_of
         self.reviews = ReviewService(database)
+
+    def _clock(self) -> date:
+        return self.as_of or date.today()
 
     def _filters(self, message: str, *, group_by="question", sort="frequency", limit=20):
         company = next((name for name in ("字节", "腾讯", "阿里", "百度", "美团", "拼多多", "得物", "小红书")
@@ -39,8 +44,9 @@ class AgentService:
         if "手撕" in message or "算法题" in message:
             topic = None
         recent = "最近" in message or "近期" in message
-        start = subtract_calendar_months(date.today(), 3) if recent else None
-        end = date.today() + timedelta(days=1) if recent else None
+        today = self._clock()
+        start = subtract_calendar_months(today, 3) if recent else None
+        end = today + timedelta(days=1) if recent else None
         java_backend = "Java" in message and ("后端" in message or "服务端" in message)
         return StatsRequest(company=company, round=round_name, topic_l1=topic,
                             job_family="BACKEND" if java_backend else None,
@@ -98,7 +104,7 @@ class AgentService:
                 return {"intent": "ANALYTICS", "tool_trace": trace, "facts": {},
                         "answer": "请指定要分析的知识主题。", "needs_clarification": True}
             with self.database.session() as session:
-                result = query_question_stats(session, params, user_id=self.user_id)
+                result = query_question_stats(session, params, user_id=self.user_id, as_of=self._clock())
             trace.append({"name": "get_topic_overview", "parameters": params.model_dump(mode="json")})
             return {"intent": "ANALYTICS", "tool_trace": trace,
                     "facts": {"groups": result["data"], **result["meta"]},
@@ -106,7 +112,7 @@ class AgentService:
         if "手撕" in message or "算法题" in message:
             params = self._filters(message)
             with self.database.session() as session:
-                result = query_question_stats(session, params, user_id=self.user_id)
+                result = query_question_stats(session, params, user_id=self.user_id, as_of=self._clock())
                 trace.append({"name": "query_question_stats", "parameters": params.model_dump(mode="json")})
                 questions = []
                 for row in result["data"][:5]:
@@ -125,7 +131,7 @@ class AgentService:
         group_by = "topic" if "知识点" in message or "考点" in message else "question"
         params = self._filters(message, group_by=group_by)
         with self.database.session() as session:
-            result = query_question_stats(session, params, user_id=self.user_id)
+            result = query_question_stats(session, params, user_id=self.user_id, as_of=self._clock())
         trace.append({"name": "query_question_stats", "parameters": params.model_dump(mode="json")})
         count = result["meta"]["sample_counts"]["occurrences"]
         answer = f"当前筛选范围有 {count} 次真实提问；以下为出现频率最高的结果。" if count else "当前筛选范围没有可核实的真实提问。"
@@ -136,7 +142,7 @@ class AgentService:
         params = self._filters(message, sort="gap", limit=5)
         with self.database.session() as session:
             initial_revision = session.get(CorpusState, 1).current_revision
-            stats = query_question_stats(session, params, user_id=self.user_id)
+            stats = query_question_stats(session, params, user_id=self.user_id, as_of=self._clock())
             ids = [row["canonical_question_id"] for row in stats["data"]]
             trace.append({"name": "query_question_stats", "parameters": params.model_dump(mode="json")})
             states = self.reviews.get_states(self.user_id, ids)

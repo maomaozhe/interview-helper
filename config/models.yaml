@@ -1,3 +1,4 @@
+# 运行时不加载。生效入口是 Settings。见 docs/reference/runtime-config.md。
 version: ark_coding_v1
 provider: volcengine_ark_coding_plan
 base_url: https://ark.cn-beijing.volces.com/api/coding/v3

@@ -1,3 +1,4 @@
+# 运行时不加载。检索参数在 search/elasticsearch.py。见 docs/reference/runtime-config.md。
 version: search_v1_jieba_whitespace
 default_pipeline: HYBRID
 bm25_candidates: 100

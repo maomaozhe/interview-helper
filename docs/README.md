@@ -2,7 +2,7 @@
 id: project-knowledge-index
 status: current
 scope: workspace
-verified_at: 2026-10-15
+verified_at: 2026-12-09
 sources:
   - path: src/interview_intelligence/api.py
     symbols: [create_app]
@@ -27,7 +27,7 @@ sources:
 | 改页面、流式、恢复 | [前端与测试](reference/module-map.md#frontend) | [SSE 与完成回执](architecture/query-flow.md#sse反馈与记忆) |
 | 改配置、模型、账号 | [配置入口](reference/runtime-config.md#先确定配置入口) · [默认版本](reference/runtime-config.md#提示词选择与版本身份) | [代码与测试](reference/module-map.md#runtime) |
 | 排查故障 | [按症状找 PIT](retrospectives/README.md#按症状快速查找) | 对应专题的排查步骤与原始证据 |
-| 判断现状与缺口 | [当前状态](status/current.md) | 表内各日期的部署与质量证据 |
+| 判断现状与缺口 | [AI 地图](reference/ai-map.md)、[当前状态](status/current.md) | 表内各日期的部署与质量证据 |
 
 业务约束按涉及范围查 [不变量 I01–I13](reference/invariants.md)；调查、记录和交接方法见 [Agent 工作方式](reference/agent-workflow.md)。这两页用作查阅，无需每次通读。
 

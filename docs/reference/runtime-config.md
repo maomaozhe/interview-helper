@@ -2,7 +2,7 @@
 id: runtime-config
 status: current
 scope: workspace
-verified_at: 2026-10-26
+verified_at: 2026-12-09
 sources:
   - path: src/interview_intelligence/mcp_server.py
     symbols: [KnowledgeClient.from_env, create_server, main]
@@ -137,7 +137,7 @@ SSH 实际运行身份与白名单配置已另行核验，并运行了同业务�
 | 模型间隔 | 前次调用结束后 `2` 秒 | API/worker 需使用同一锁文件 |
 | 模型锁路径 | `data/model-call.lock` | 共享卷中的 `/app/runtime/model-call.lock` |
 
-`validate_model_preflight` 要求 API key、正数维度和正数调用/token 配额。
+`.env` 里空的 `MAX_MODEL_CALLS` / `MAX_MODEL_TOKENS` 在直接 `load_settings()` 时视为未设置，不是非法整数。Compose 的 `${NAME:-0}` 仍把空值变成 `0`。`validate_model_preflight` 要求 API key、正数维度和正数调用/token 配额。
 `build_worker_services` 还检查 endpoint 和所需模型是否齐全。
 因此未设置配额的 Compose 配置不会自动取得无限制模型调用能力。
 向量 adapter 按模型名选择：`doubao-embedding-vision` 使用 `ArkMultimodalEncoder`，

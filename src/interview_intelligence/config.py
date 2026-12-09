@@ -79,6 +79,13 @@ class Settings(BaseSettings):
     jev_calibration_path: Path | None = None
     jev_timeout_seconds: float = Field(default=5, gt=0, le=30)
 
+    @field_validator("max_model_calls", "max_model_tokens", mode="before")
+    @classmethod
+    def blank_budget_is_unset(cls, value):
+        # .env.example leaves these blank. Compose turns that into 0; a direct
+        # Settings load must see "unset", not an invalid empty integer.
+        return None if isinstance(value, str) and not value.strip() else value
+
     @field_validator("trusted_proxy_cidrs", mode="before")
     @classmethod
     def parse_trusted_proxies(cls, value):
