@@ -44,6 +44,10 @@ def main(argv=None):
     census = commands.add_parser("census", help="核对已导出语料快照的哈希、引用和计数；不访问数据库或模型")
     census.add_argument("--snapshot", type=Path, help="含 facts.json 的快照目录；缺省时使用私有 r295 导出")
     census.add_argument("--output", type=Path, required=True)
+    system = commands.add_parser("system", help="复检当前六模块金标与 SQL 频率期望；不调用模型")
+    system.add_argument("--gold-root", type=Path, default=Path("."))
+    system.add_argument("--catalog", type=Path)
+    system.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "preflight":
@@ -71,6 +75,9 @@ def main(argv=None):
                 write_json(args.output / "report.json", result)
             else:
                 result = write_census(snapshot, args.output)
+        elif args.command == "system":
+            from eval.system import write_system_report
+            result = write_system_report(args.gold_root, args.output, args.catalog)
         elif args.command == "profile-latency":
             from eval.latency import compare_latency
             result = compare_latency(args.before, args.after)

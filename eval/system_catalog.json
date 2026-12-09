@@ -1,0 +1,37 @@
+{
+  "schema": "evaluation_system_v1",
+  "id": "evaluation-system-20261210",
+  "modules": [
+    {
+      "section": "extraction",
+      "dataset": "data/gold/source-reviewed-extraction-20261014-v3",
+      "role": "adopted_freeze"
+    },
+    {
+      "section": "task_labels",
+      "dataset": "data/gold/source-reviewed-extraction-20261014-v3",
+      "role": "adopted_freeze"
+    },
+    {
+      "section": "dedup",
+      "dataset": "data/gold/source-reviewed-dedup-20261014-v2",
+      "role": "adopted_freeze"
+    },
+    {
+      "section": "retrieval",
+      "dataset": "data/gold/source-reviewed-retrieval-20261014-v2",
+      "role": "adopted_freeze"
+    },
+    {
+      "section": "routing",
+      "dataset": "data/gold/system-current-20261210-v1",
+      "role": "labeled_20261210"
+    },
+    {
+      "section": "sql",
+      "dataset": "data/gold/system-current-20261210-v1",
+      "role": "labeled_20261210",
+      "facts": "data/gold/user-scope-five-20261016-v2/snapshot/facts.json"
+    }
+  ]
+}

@@ -13,6 +13,7 @@ jobs:
       - run: uv run --locked --extra dev python scripts/check-docs.py
       - run: uv run --locked --extra dev python scripts/check-eval-assets.py
       - run: uv run --locked --extra dev python -m eval census --output data/reports/ci-census
+      - run: uv run --locked --extra dev python -m eval system --output data/reports/ci-system
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

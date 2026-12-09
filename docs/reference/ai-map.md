@@ -67,6 +67,7 @@ sources:
 python scripts/check-docs.py
 python scripts/check-eval-assets.py
 python -m eval census --output data/reports/census-new
+python -m eval system --gold-root <私有仓根> --output data/reports/system-new
 python -m eval demo --output data/reports/evaluation-demo-new
 python -m pytest -q tests/unit/test_snapshot_census.py tests/unit/test_eval_assets.py
 ```

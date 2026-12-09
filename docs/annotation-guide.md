@@ -90,6 +90,8 @@ Agent 标注保留 `human_verified=false`、`agent_verified=true`，review 写 `
 
 只将有歧义的字段提交用户。题型待定使用 `attributes_to_review`，公司等待定使用 `metadata_to_review`；相应准确率暂不计该字段，逐样本记录 UNKNOWN。漏掉整道题仍计 FN，负文档误抽仍计 FP。不能以“待审核”隐藏提问身份或原文证据问题。
 
+2026-12-10，用户要求由当前 Agent 主导补齐测评并完成打标。本次新增的 50 条查题计划和 20 条 SQL 期望放在私有 `data/gold/system-current-20261210-v1`，审核者记为 `Grok / system-20261210`，`human_verified` 仍为 false。SQL 期望来自 r295 冻结 facts 的独立频率计算，并核对了名单开头的原题；它不把生产归并重新审成人工金标。查题计划只规定工具和参数。`python -m eval system` 复检这六模块，通过也不表示完整 V1 语义发布通过。
+
 用户对单个字段的答复保存到 `field_reviews`，记录原问题、原答复、时间与 `direct_user_reply` 来源；整条 Agent 标注仍为 `human_verified=false`。裁决生成新版本并保留父版本 hash，旧文件不覆盖。当前用户已裁决 C++ 模板题焦点为 MIXED、boss 标题的公司为 BOSS直聘、裸词LRU为手写题；这些裁决只适用于对应样本，不扩展成所有模板题或 boss 标题的通用规则。该LRU按旧Question Type映射为ALGORITHM；作答方式CODE与任务焦点独立，不能据此推定coding_focus也是ALGORITHM。
 
 Agent 审核分数用于项目诊断，并注明审核主体与范围。两人独立标注、人机一致性和全新模型重跑需要各自的实验，不能从本次已有输出审计推算。

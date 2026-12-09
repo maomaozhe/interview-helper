@@ -72,6 +72,10 @@ sources:
     symbols: [audit_snapshot, write_census]
   - path: scripts/check-eval-assets.py
     symbols: [gold_issues, snapshot_issues, main]
+  - path: eval/system.py
+    symbols: [audit_catalog, write_system_report]
+  - path: eval/system_labels.py
+    symbols: [build_routing_rows, build_sql_rows]
 ---
 
 # 当前工作区状态与证据入口
@@ -80,6 +84,7 @@ sources:
 
 ## 最新进展
 
+- **2026-12-10**：当前测评用 `python -m eval system` 一次复检六模块。抽取 30、任务分类 538、去重 206、检索 59 沿用 10 月封存；查题计划 50 条和 SQL 20 条是本次按委托阅读工具契约、并用 r295 冻结 facts 独立算出的标注，`human_verified` 仍为 false。检索只覆盖来源锚点。离线齐套不是完整 V1 语义通过。
 - **2026-12-09**：私有仓已带回语料和金标。今天先读 [AI 地图](../reference/ai-map.md)：公开仓只有代码，私有仓才有 `md/` 与 `data/gold`。r295 导出为 172 篇纳入、187 场、2,807 次提问、2,482 道标准题；本地空库 revision 0 不是这个数字。Windows 封存的金标文件用 `.gitattributes` 的 `eol=crlf` 保持原字节。`python -m eval census` 核对这份快照且不调用模型。完整 V1 语义门禁仍未通过。
 - **2026-11-02**：纯按题意找题、筛题、列题一律使用 `DIRECT_RESULT + SEARCH`、`final=true`，由主机直接交付完整回执，不再为复述题单调用 ANSWER。提示词 v18 与目标契约同步，取舍和未采用方案见[决策记录](../decisions/2026-11-02-direct-semantic-result.md)。
 - **2026-10-27**：修复候选页筛选无法清除、账号失效后迟到响应回填、首次状态读取/正文读取期间无法及时取消三类 Web 问题。源码修复、回归证据与未覆盖边界见[体检验收](../verification/2026-10-27-project-review.md)；面试口径见[面试速读与深挖](../interview-preparation.md)。

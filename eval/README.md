@@ -13,8 +13,9 @@
 | 封存字节 | `python scripts/check-eval-assets.py` | 私有 `data/gold` 封存和 `data/snapshots` 文件名哈希未被改写。公开仓跳过 |
 | 快照普查 | `python -m eval census --output <新目录>` | 已导出 facts 的来源哈希、引用 span 和计数。零模型。公开仓跳过 |
 | 真实模型 | `python -m eval run <suite.json> --output <新目录> --allow-live` | 只有显式预算、隔离账号和部署证明之后才是质量结论 |
+| 当前体系 | `python -m eval system --gold-root <私有仓> --output <新目录>` | 六模块是否达到正式规模、封存是否仍有效、SQL 期望是否仍等于冻结 facts。公开仓缺金标时跳过 |
 
-完整 V1 语义门禁仍然是阻断。普查通过只说明导出快照内部一致。
+完整 V1 语义门禁仍然是阻断。`system` 报 `COMPLETE_OFFLINE` 只说明当前金标齐套并可复算，不代表真实模型通过。普查通过只说明导出快照内部一致。
 
 ## 入口分类：通用评测、候选实验与历史复现
 
