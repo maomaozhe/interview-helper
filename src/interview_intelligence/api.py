@@ -41,8 +41,8 @@ from interview_intelligence.providers.runtime import RequestLimits, current_limi
 from interview_intelligence.config import Settings, load_settings, resolve_corpus_document, discover_corpus_documents, validate_backend_model_endpoint, validate_model_preflight
 from interview_intelligence.contracts import FilterSpec, ReviewRequest, StatsRequest, StrictModel
 from interview_intelligence.domain.models import (
-    CanonicalQuestion, CorpusState, IdempotencyReceipt, PipelineRun, ModelCall,
-    SourceRevision, create_database,
+    CanonicalQuestion, CorpusState, IdempotencyReceipt, PipelineRun, PipelineTask, ModelCall,
+    SourceDocument, SourceRevision, create_database,
 )
 from interview_intelligence.review.service import ReviewService
 from interview_intelligence.dedup.provider import ArkMultimodalEncoder, OpenAICompatibleEncoder
@@ -440,7 +440,11 @@ def create_app(database=None, settings: Settings | None = None, retriever=None, 
                         "message":response["choices"][0]["message"],"usage":response.get("usage")})
                     for chunk in list(completion_sse(response))[1:]: await queue.put(chunk)
                 except Exception as e:
-                    await queue.put("data: "+json.dumps({"error":{"code":str(e).split(":")[0]}})+"\n\n")
+                    err_code = (f"MODEL_PROVIDER_HTTP_{e.response.status_code}" if isinstance(e, httpx.HTTPStatusError)
+                                else "MODEL_PROVIDER_TIMEOUT" if isinstance(e, httpx.TimeoutException)
+                                else "MODEL_PROVIDER_UNAVAILABLE" if isinstance(e, httpx.HTTPError)
+                                else str(e).split(":")[0])
+                    await queue.put("data: "+json.dumps({"error":{"code":err_code}})+"\n\n")
                 await queue.put(None)
             task=asyncio.create_task(produce())
             try:
@@ -970,7 +974,7 @@ def create_app(database=None, settings: Settings | None = None, retriever=None, 
                 raise KeyError("RUN_NOT_FOUND")
             if previous.status not in {"FAILED", "PARTIAL_FAILURE"}:
                 raise ValueError("run has no failed work")
-            failed_paths = previous.config_snapshot.get("failed_paths")
+            failed_paths = list(previous.config_snapshot.get("failed_paths") or [])
             if failed_paths:
                 mode = previous.config_snapshot.get("mode", "changed")
                 paths = failed_paths
@@ -978,7 +982,26 @@ def create_app(database=None, settings: Settings | None = None, retriever=None, 
                 mode, paths = "reindex", []
             else:
                 mode = previous.config_snapshot.get("mode", "changed")
-                paths = previous.config_snapshot.get("paths", [])
+                task_paths: list[str] = []
+                for doc in session.scalars(
+                    select(SourceDocument)
+                    .join(PipelineTask, PipelineTask.source_document_id == SourceDocument.id)
+                    .where(PipelineTask.run_id == previous.id, PipelineTask.state == "FAILED")
+                    .order_by(PipelineTask.created_at.asc())
+                ):
+                    chosen = doc.original_relative_path
+                    for candidate_path in [doc.original_relative_path, *(doc.aliases or [])]:
+                        try:
+                            if resolve_corpus_document(settings.corpus_root, candidate_path).is_file():
+                                chosen = candidate_path
+                                break
+                        except ValueError:
+                            continue
+                    if chosen not in task_paths:
+                        task_paths.append(chosen)
+                paths = task_paths or list(previous.config_snapshot.get("paths") or [])
+                if not paths:
+                    raise ValueError("run has no failed paths to retry")
         return ingest(request, IngestRequest(paths=paths, mode=mode,
                                             idempotency_key=payload.idempotency_key))
 

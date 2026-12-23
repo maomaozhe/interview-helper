@@ -2,7 +2,7 @@
 id: runtime-config
 status: current
 scope: workspace
-verified_at: 2026-12-09
+verified_at: 2026-12-23
 sources:
   - path: src/interview_intelligence/mcp_server.py
     symbols: [KnowledgeClient.from_env, create_server, main]
@@ -217,7 +217,7 @@ flowchart LR
 | 任务分类 | `task_annotation_v4` | `annotate_tasks` / CLI 默认 v4，模型路径支持 v4–v9，显式 `--prompt-version` 选择 | [task_annotation](../../src/interview_intelligence/agent/task_annotation.py)、[CLI](../../src/interview_intelligence/cli.py) |
 | 去重 | `dedup_judge_v1` | worker 使用 provider 默认；评测 collector 显式支持 v1/v2/v3 | [dedup provider](../../src/interview_intelligence/dedup/provider.py)、[collector](../../eval/collect.py) |
 | 旧搜索规划 | `search_plan_v1` | `SearchPlanner` 固定加载，用于对应兼容服务路径 | [SearchPlanner](../../src/interview_intelligence/agent/planner.py) |
-| 重排 / 范围复核 | `rerank_v42_source_activity_reference` / `scope_verify_v25_source_activity_reference` | 当前工作区候选，范围契约为 `business_scope_v7_source_activity_reference`、独立裁决v2、candidate source v4；业务活动证据单列，当前任务/建设仍须原问，有界正式frame单独引用。完整工集以source policy v4绑定来源与实际两份scoped提示词hash；未知保留PENDING。未部署，工程与真实语义验收尚未完成，原gold及单轮预算不变 | [LLMReranker](../../src/interview_intelligence/search/reranker.py)、[业务范围契约](../../src/interview_intelligence/search/business_scope.py) |
+| 重排 / 范围复核 | `rerank_v43_broad_topic_and_source_task_enum` / `scope_verify_v26_broad_topic_focus` | 当前工作区候选（已在本地 WSL Docker `r537/i537` 构建并完成常见问题端到端联调），范围契约为 `business_scope_v7_source_activity_reference`、独立裁决v2、candidate source v4。相对 v42/v25 修复三类阻塞：存在 VERIFIED 原问时主排 `task_evidence` 与场景 `scenario_options` 枚举不再混入标准题改写 `qN`；宽主题问法保留围绕该对象的直接考题为 `SAME/CORE`；纯场景查询向主排注入实战/场景定义并在 `scenario_scope` 收敛概念/使用场景问法。完整工集仍以 source policy v4 绑定来源与实际两份 scoped 提示词 hash；SSH 基线仍为 v15/v6，完整 V1 冻结金标门禁仍未通过，原 gold 及单轮预算不变 | [LLMReranker](../../src/interview_intelligence/search/reranker.py)、[业务范围契约](../../src/interview_intelligence/search/business_scope.py)、[场景范围契约](../../src/interview_intelligence/search/scenario_scope.py) |
 
 旧文件仍用于历史重放和打包；文件存在、被打包或版本号最大，都不代表当前入口会选择它。
 明确全量工程集合细化为业务候选时，20 是每次提供窗口的上限，显示页大小独立。调用前完整准备主排和必要的独立范围请求，含全部消息、schema 和两份6144输出预留，按本轮剩余调用/token预算选择最长就绪前缀；尾部保持未处理，后续 NEXT 使用新一轮原有 6 calls / 96k tokens / 180 秒预算继续。第一道也无法容纳时零模型保留待核验并推进，不能硬排或反复处理同题。`engineering_workset_adaptive_prefix_v1` 单独参与工集证明策略及缓存身份。缓存页、回执 GET 和刷新不调用模型。此路径不提高单轮预算或 6144 输出上限；普通 SEARCH 仍保留至多 50 的候选边界。容量预选不保证可选修复、传输或墙钟成功，实现、真实语义质量和部署状态分别核验。
@@ -233,7 +233,7 @@ v2 对应 `dedup_judge_v9_answer_boundary`，v3 对应 `dedup_judge_v10_source_e
 `collection_fingerprint()` 另外记录 prompt hash、guard hash、schema 和复核开关。
 实际响应 `model_revision` 与请求模型别名不同，不能仅凭相同别名断言上游权重一致。
 
-当前工作区查询默认为 query v18，目标模式与澄清承接调整来自 [20 组多轮诊断](../plans/2026-10-15-evaluation-readiness.md#20-组真实多轮诊断2026-10-26实施前)，实际部署及真实复测结果以该记录为准。2026-10-25经用户授权将默认预算调为规划8次、共享24次/256k/600秒，后续步骤不重置累计用量，Pi接收host剩余调用上界。完整性/复习状态摘要有界保留，零结果可引用本轮合法工具回执作范围分析。10-19记录中的SSH服务为显式 query v15；本机部署及本次预算生效另以本地回执为准；真实两轮专项记录见[本次计划](../plans/2026-10-19-query-goal-completion.md)。重排/范围复核候选仍为 rerank v42 / scope v25，目录筛选版本为 `business_catalog_soft_selection_v1`；旧语义gold未通过，新完整工集和来源证明路径不能从离线契约推定模型质量。10-16 SSH发布的工程全集/分类选择仍为阈值100、rerank v15 / scope v6、r295/i295/a32，其他模型/锁/预算未改。320道SQL工程全集与普通SEARCH至多50候选分页相互独立，实际版本与证据见[SSH发布](../deployment-ssh.md#当前发布版本)及[状态证据](../status/current.md#按问题查看证据)。
+当前工作区查询默认为 query v18，目标模式与澄清承接调整来自 [20 组多轮诊断](../plans/2026-10-15-evaluation-readiness.md#20-组真实多轮诊断2026-10-26实施前)，实际部署及真实复测结果以该记录为准。2026-10-25经用户授权将默认预算调为规划8次、共享24次/256k/600秒，后续步骤不重置累计用量，Pi接收host剩余调用上界。完整性/复习状态摘要有界保留，零结果可引用本轮合法工具回执作范围分析。10-19记录中的SSH服务为显式 query v15；本机部署及本次预算生效另以本地回执为准；真实两轮专项记录见[本次计划](../plans/2026-10-19-query-goal-completion.md)。重排/范围复核候选现为 rerank v43 / scope v26，目录筛选版本为 `business_catalog_soft_selection_v1`；本机 WSL Docker 已部署并验证多类常见面试问法，但旧语义gold未通过，新完整工集和来源证明路径不能从离线契约或开发抽测推定完整 V1 门禁通过。10-16 SSH发布的工程全集/分类选择仍为阈值100、rerank v15 / scope v6、r295/i295/a32，其他模型/锁/预算未改。320道SQL工程全集与普通SEARCH至多50候选分页相互独立，实际版本与证据见[SSH发布](../deployment-ssh.md#当前发布版本)及[状态证据](../status/current.md#按问题查看证据)。
 候选评测、历史提示词重放与来源审核从 [评测入口分类](../../eval/README.md#入口分类通用评测候选实验与历史复现) 查找，旧报告描述的是当时阶段。
 
 ## 哪些配置文件真正被读取

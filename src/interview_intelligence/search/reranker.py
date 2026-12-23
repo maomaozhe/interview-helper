@@ -36,7 +36,7 @@ from interview_intelligence.search.design_scope import (
     engineering_coding_task_allowed,
 )
 from interview_intelligence.search.scenario_scope import (
-    ScenarioVerification, ScenarioScopeResult, SCENARIO_PROOF_INSTRUCTIONS, SCENARIO_CONTRACT,
+    ScenarioVerification, ScenarioScopeResult, SCENARIO_PRIMARY_INSTRUCTIONS, SCENARIO_PROOF_INSTRUCTIONS, SCENARIO_CONTRACT,
     scenario_scope_required, scenario_candidate_payload, scenario_evidence_schema,
     scenario_proof_assessment, concept_only_evidence,
 )
@@ -261,6 +261,11 @@ RERANK_SYSTEM_PROMPT = (
     "NONE=明确无关任务；UNKNOWN=题干不足以决定。不能因‘都能帮助解决问题’就认定核心子任务。"
     "BROAD/ADJACENT必须相对于用户实际限定判断；用户本来宽问相关问题时，明确框架选择、使用或运行模块"
     "不因问法宽泛就成为BROAD/ADJACENT。只有候选超出当前限定层级或属于另一任务时才使用这两类。"
+    "当用户宽问某个主题、概念、组件或故障现象的‘常见问法/面试题/怎么问/相关问题’且未限定具体子任务时，"
+    "query_focus应理解为围绕该对象的各类真实面试提问，不要把‘常见问法/面试题’当成字面元任务而将具体考题判为ADJACENT或BROAD；"
+    "直接考查该对象的分类、原理、原因、触发条件、排查定位、解决预防、优化或对比的题干，focus_scope均为SAME或CORE。"
+    "但只涉及更宽父领域而未围绕该对象的题仍为PARENT/COMPONENT/NONE；"
+    "若用户已明确限定具体任务（如只看排查、场景题、算法题或独立系统设计），则严格遵守该限定，不得套用宽问法许可。"
     "具体故障的SAME/CORE必须保留同一个具体现象，不能仅同属某种资源或技术就扩成另一故障。"
     "CORE或TRACE都要用focus_evidence指出具体的必要模块/功能、处置、原因/预防或完整流程诊断关系；"
     "单独的对象名、质量、问题、设计、排查等泛词，不足以证明用户限定的任务和现象。"
@@ -308,6 +313,10 @@ SCOPE_VERIFY_SYSTEM_PROMPT = (
     "窄query已限定具体业务、输出子对象、现象或执行阶段时，必须同时具备同一子对象与当前任务，"
     "宽框架的模块许可不能用于窄查询。仅父话题、可能实现组件、另一阶段或需假设成因时keep=false；"
     "缺少对象或任务上下文保守拒绝，合法核心子任务无需字面全同。"
+    "当用户宽问某个对象、概念或故障现象的‘常见问法/面试题/怎么问/相关问题’且未限定具体子任务时，"
+    "直接围绕该对象的分类、原理、成因、触发场景、排查、处理、优化或对比题均在范围内（keep=true），"
+    "不能因原query带有‘常见问法/有哪些’字眼而拒绝具体考题；仅同属更宽父领域或无关对象的题仍keep=false。"
+    "若用户已明确限定具体任务（如只看排查、场景题、算法题或独立系统设计），则仍须满足该任务限定。"
     "对照：宽harness问题中，Agent框架选型或使用、上下文压缩、长短期记忆分层、具体助手的工具编排或监控可keep=true，"
     "它们已是运行框架模块，不能以未写harness或未涵盖完整架构为由拒绝。"
     "比较例：预约名额很快用完≠并发超卖；未支付超时释放只有在题干明确当前名额被未付订单占用时才支持此故障，"
@@ -333,11 +342,11 @@ class RerankedCandidates(list):
 
 class LLMReranker:
     fail_closed = True
-    previous_version = "rerank_v40_complete_workset_source_proof"
-    version = "rerank_v42_source_activity_reference"
+    previous_version = "rerank_v42_source_activity_reference"
+    version = "rerank_v43_broad_topic_and_source_task_enum"
     system_prompt = RERANK_SYSTEM_PROMPT
-    previous_scope_verifier_version = "scope_verify_v24_negative_scope_adjudication"
-    scope_verifier_version = "scope_verify_v25_source_activity_reference"
+    previous_scope_verifier_version = "scope_verify_v25_source_activity_reference"
+    scope_verifier_version = "scope_verify_v26_broad_topic_focus"
     scope_verifier_prompt = SCOPE_VERIFY_SYSTEM_PROMPT
     repair_min_seconds = 20.0
     repair_max_seconds = 30.0
@@ -939,6 +948,8 @@ class LLMReranker:
                 "CODE_TASK作答形式本身不排除该工程交付；必须在当前原问证据中已给该构造目标，"
                 "之后仍须独立范围复核。纯算法/数据结构求解、仅写代码、原理或项目复述不因此纳入。"
                 "该工程任务的task_evidence只选当前题或其VERIFIED原问，不借前后文或标准题补造目标。")
+        if not relevance_scope and not design_scope_required(query) and scenario_scope_required(query):
+            task_rules += SCENARIO_PRIMARY_INSTRUCTIONS
         instructions = (self._clarified_primary_instructions() if relevance_scope else
             task_rules + SOURCE_CONTEXT_INSTRUCTIONS + TASK_SHAPE_INSTRUCTIONS + self.system_prompt + PRIMARY_EVIDENCE_INSTRUCTIONS)
         messages = [

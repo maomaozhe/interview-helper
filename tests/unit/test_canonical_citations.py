@@ -170,3 +170,25 @@ def test_task_id_is_resolved_within_the_current_candidate_only():
     assert [row["canonical_question_id"] for row in rows] == ["two"]
     assert rows.audit["invalid_candidate_count"] == rows.audit["invalid_evidence_count"] == 1
     assert rows.audit["candidates"][0]["decision"] == "INVALID_TASK_EVIDENCE"
+
+
+def test_task_evidence_enum_excludes_canonical_q_ids_when_verified_originals_exist():
+    candidates = [
+        {"canonical_question_id": "exact", "canonical_text": "OOM 有哪些类型？",
+         "source_context": [{"source_context_status": "VERIFIED", "original_question": "20. OOM 有哪些类型？"}]},
+        {"canonical_question_id": "norm", "canonical_text": "线上发生 OOM 如何排查？",
+         "source_context": [{"source_context_status": "VERIFIED", "original_question": "4.发生oom如何排查"}]},
+    ]
+    client = SelectionClient(task="KNOWLEDGE", task_evidence="s0o0")
+    rows = LLMReranker(client=client, model="test")._rank_candidates("OOM 的常见问法有哪些", candidates)
+    assert [row["canonical_question_id"] for row in rows] == ["exact", "norm"]
+    assert rows.audit["invalid_candidate_count"] == 0
+    task_enum = client.requests[0]["response_format"]["json_schema"]["schema"]["$defs"]["CandidateRank"]["properties"]["task_evidence"]["enum"]
+    assert "s0o0" in task_enum
+    assert not any(choice.startswith("q") for choice in task_enum)
+    # Without source_context, canonical qN remains available for task_evidence.
+    plain_client = SelectionClient(task="KNOWLEDGE", task_evidence="q0")
+    LLMReranker(client=plain_client, model="test")._rank_candidates(
+        "OOM 的常见问法有哪些", [{"canonical_question_id": "plain", "canonical_text": "OOM 有哪些类型？"}])
+    plain_enum = plain_client.requests[0]["response_format"]["json_schema"]["schema"]["$defs"]["CandidateRank"]["properties"]["task_evidence"]["enum"]
+    assert "q0" in plain_enum

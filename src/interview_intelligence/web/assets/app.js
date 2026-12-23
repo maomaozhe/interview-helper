@@ -654,6 +654,24 @@ function startQueryProgress(reply,{follow=true,signal}={}) {
   }};
 }
 
+function friendlyErrorReason(code) {
+  const mapped={
+    QUERY_DEADLINE_EXCEEDED:"本次处理超时，可以稍后重试。",
+    QUERY_CANCELLED:"本次问答已停止。",
+    MODEL_PROVIDER_TIMEOUT:"模型响应超时，可以稍后重试。",
+    MODEL_PROVIDER_UNAVAILABLE:"模型暂时不可用，可以稍后重试。",
+    MODEL_PROVIDER_HTTP_401:"模型接口鉴权失败（HTTP 401），请检查 API Key 与 Base URL 是否匹配。",
+    MODEL_PROVIDER_HTTP_403:"模型接口拒绝访问（HTTP 403），请检查账号权限或套餐状态。",
+    MODEL_PROVIDER_HTTP_400:"模型接口请求被拒（HTTP 400），请检查模型名、端点或套餐订阅状态。",
+    MODEL_PROVIDER_HTTP_429:"模型接口触发限流（HTTP 429），请稍后重试。",
+    QUERY_RELEVANCE_UNAVAILABLE:"本次语义核验未完成，结果未作为成功查询保存，请重试。",
+    STREAM_INCOMPLETE:"响应中断，请恢复本次问答。",
+  }[code];
+  if(mapped) return mapped;
+  if(typeof code==="string" && /^MODEL_PROVIDER_HTTP_5\d\d$/.test(code)) return `模型上游服务异常（HTTP ${code.slice(-3)}），请稍后重试。`;
+  return code || "可恢复原请求继续处理。";
+}
+
 function appendStoredTurns(turns,prepend=false) {
   if(turns.length)$("page-chat").querySelector(".chat-intro").hidden=true;
   const fragment=document.createDocumentFragment();
@@ -661,7 +679,7 @@ function appendStoredTurns(turns,prepend=false) {
     const user=document.createElement("div");user.className="chat-message user";user.textContent=turn.message;fragment.append(user);
     const reply=document.createElement("div");reply.className="chat-message assistant";
     if(turn.status==="SUCCEEDED")renderAssistant(reply,{...turn.result,run_id:turn.run_id},turn.message);
-    else reply.innerHTML=empty("本次问答未完成",turn.error_code || "可恢复原请求继续处理。");
+    else reply.innerHTML=empty("本次问答未完成",friendlyErrorReason(turn.error_code));
     fragment.append(reply);
   }
   if(prepend)$("chat-messages").prepend(fragment);else $("chat-messages").append(fragment);
@@ -710,9 +728,11 @@ async function sendChat(event,retryBody=null) {
     await refreshWorkspaceForResult(response.meta);
   } catch(error) {
     const cancelled=error.name==="AbortError";
-    const reason={QUERY_DEADLINE_EXCEEDED:"本次处理超时，可以稍后重试。",QUERY_CANCELLED:"本次问答已停止。",
-      MODEL_PROVIDER_UNAVAILABLE:"模型暂时不可用，可以稍后重试。",STREAM_INCOMPLETE:"响应中断，请恢复本次问答。"}[error.message] || error.message;
-    reply.innerHTML=(progress.text ? answerIntroHTML({answer:progress.text}) : "")+empty(cancelled ? "本次问答已停止" : "本次问答未完成",cancelled ? "可以修改问题后再次发送。" : reason)+(error.partial ? `<p>以下为已完成步骤的结果，可恢复本次问答继续处理。</p>${(error.partial.facts?.data || []).map(resultRow).join("")}` : "");
+    const reason=friendlyErrorReason(error.message);
+    const partialRows=error.partial?.facts?.data || [];
+    const partialHtml=partialRows.length ? `<p>以下为已完成步骤的结果，可恢复本次问答继续处理。</p>${partialRows.map(resultRow).join("")}` :
+      (error.partial ? `<p class="muted">可点击上方“恢复本次问答”或调整问法重新检索。</p>` : "");
+    reply.innerHTML=(progress.text ? answerIntroHTML({answer:progress.text}) : "")+empty(cancelled ? "本次问答已停止" : "本次问答未完成",cancelled ? "可以修改问题后再次发送。" : reason)+partialHtml;
   }
   finally { progress.finish(outcome);state.chatBusy=false;syncContinuationActions(); $("chat-button").disabled=false;$("chat-button").hidden=false;$("chat-cancel").hidden=true; }
 }

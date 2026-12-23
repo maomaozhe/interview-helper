@@ -325,3 +325,36 @@ def test_search_applies_company_and_round_filters_to_the_same_occurrence(workspa
     assert len(body["data"]) == 1
     assert body["data"][0]["canonical_text"] == "Redis持久化方式？"
     assert body["data"][0]["occurrence_count"] == 1
+
+
+def test_retry_failed_derives_paths_from_failed_tasks_and_rejects_empty_runs(workspace):
+    client, db, _, settings = workspace
+    settings.model_api_key = "test-key"
+    settings.model_base_url = "https://example.com/v1"
+    settings.max_model_calls = 10
+    settings.max_model_tokens = 10000
+    with db.session() as session, session.begin():
+        source = session.scalar(select(SourceDocument).where(SourceDocument.original_relative_path == "3.md"))
+        task_run = PipelineRun(pipeline_version="v1", extractor_version="v1", taxonomy_version="v1",
+                               embedding_version="v1", status="FAILED", config_snapshot={})
+        empty_run = PipelineRun(pipeline_version="v1", extractor_version="v1", taxonomy_version="v1",
+                                embedding_version="v1", status="FAILED", config_snapshot={})
+        session.add_all([task_run, empty_run])
+        session.flush()
+        session.add(PipelineTask(run_id=task_run.id, source_document_id=source.id, stage="EXTRACT",
+                                 task_key="extract-failed-3", state="FAILED", error_code="ValueError",
+                                 error_detail="no eligible interview questions"))
+        task_run_id, empty_run_id = task_run.id, empty_run.id
+
+    retried = client.post(f"/api/ingest/runs/{task_run_id}/retry-failed",
+                          json={"idempotency_key": "retry-from-task-1"})
+    assert retried.status_code == 202, retried.text
+    assert retried.json()["data"]["total_documents"] == 1
+    with db.session() as session:
+        queued = session.get(PipelineRun, retried.json()["data"]["run_id"])
+        assert queued.config_snapshot["paths"] == ["3.md"]
+
+    rejected = client.post(f"/api/ingest/runs/{empty_run_id}/retry-failed",
+                           json={"idempotency_key": "retry-empty-1"})
+    assert rejected.status_code == 400
+    assert "no failed paths" in rejected.json()["error"]["message"]

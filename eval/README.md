@@ -14,6 +14,7 @@
 | 快照普查 | `python -m eval census --output <新目录>` | 已导出 facts 的来源哈希、引用 span 和计数。零模型。公开仓跳过 |
 | 真实模型 | `python -m eval run <suite.json> --output <新目录> --allow-live` | 只有显式预算、隔离账号和部署证明之后才是质量结论 |
 | 当前体系 | `python -m eval system --gold-root <私有仓> --output <新目录>` | 六模块是否达到正式规模、封存是否仍有效、SQL 期望是否仍等于冻结 facts。公开仓缺金标时跳过 |
+| 实时多场景 | `python -m eval live-cases --base-url http://127.0.0.1:8000 --output <新目录>` | 33 组常见面试检索/SQL/多轮/场景/设计/算法/负例/题库直搜端到端实测（`usage_purpose=evaluation`，不污染个人统计）。仅代表当次运行态效果，不替代 V1 冻结人工金标门禁 |
 
 完整 V1 语义门禁仍然是阻断。`system` 报 `COMPLETE_OFFLINE` 只说明当前金标齐套并可复算，不代表真实模型通过。普查通过只说明导出快照内部一致。
 

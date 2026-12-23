@@ -2,7 +2,7 @@
 id: current-project-status
 status: current
 scope: workspace-and-scoped-ssh-runtime-evidence
-verified_at: 2026-12-09
+verified_at: 2026-12-23
 runtime_verified: false
 sources:
   - path: docs/status/history.md
@@ -84,6 +84,12 @@ sources:
 
 ## 最新进展
 
+- **2026-12-24**：新增可复用的 33 组实时多场景端到端评测（`python -m eval live-cases`，见 [eval/live_cases.py](../../eval/live_cases.py)、[live_case_suite.json](../../eval/scenarios/live_case_suite.json) 与 [评测手册](../../eval/README.md)），覆盖宽主题、排障、场景题、工程设计、算法与手写代码/SQL、精确 SQL 统计、多轮继承与重置、复合问答、负例防幻觉及题库直搜 10 类真实查询；同步复核 6/6 模块离线 `eval system`（`COMPLETE_OFFLINE`，30 份封存零差异）。根据实测坏例补齐 4 项根因修复：`query_scope.py` 修复“重新开始”重置与“全部方向”防二次澄清并增加未提及粗粒度 L1 退化转 `SEARCH` 守护、`query_service.py` 暴露 `filter_catalog.topics` 并在显式重置时清空上下文历史、`scenario_scope.py` 支持并列场景分支与高并发限流/秒杀句式、`prompts/query_agent_v18.md` 收紧全库算法榜/手撕代码/手写 SQL 与 `DIRECT_RESULT final=true` 规则。离线核心测试 711 项 + Node/Web 179 项（1 skip）+ 契约/封存/文档/密钥扫描全通过；实时评测暴露并记录上游 `ark-code-latest`（`auto` 路由）偶发规划波动。本轮已在本机 WSL Docker 部署并通过实测，仍不等同于完整 V1 冻结人工金标门禁通过。
+- **2026-12-23**：修复本地常见问题检索与可用性阻塞并在本机 WSL Docker（`r537/i537`，Agent Plan `/api/plan/v3`）重建验证：
+  - `citations.py` / `scenario_scope.py` 在存在 VERIFIED 原问时不再向主排 `task_evidence` 与场景 `scenario_options` 枚举注入标准题 `qN`；
+  - `reranker.py` 推进至 `rerank_v43_broad_topic_and_source_task_enum` / `scope_verify_v26_broad_topic_focus`，修正“常见问法/面试题”宽查询被误判 `ADJACENT` 及纯场景查询主排缺场景定义的问题；
+  - 修复 `api.py:retry_failed` 空 run、`query_service.py` / `api.py` 上游 HTTP 错误码归整、`web/assets/app.js` 友好提示与空 partial 文案、以及 `scripts/start-local.ps1` 在 GBK PowerShell 中文路径下 `wslpath` 解码乱码。
+  - 验证范围：相关 Python 593 项、Node/Web 179 项（1 skip）、工具契约/评测资产/文档结构检查通过（全量离线 pytest 3,380 pass / 3 skip，仅 2 项未修改历史 prompt v13/v14 因 Windows `autocrlf` CRLF 字节超限）；本机 16 组常见问题 API 联调与 `http://localhost:8000/` 浏览器实测通过。以上仅为本机实现、部署与开发联调，SSH 基线仍为 v15/v6，完整 V1 冻结金标语义门禁仍未通过。
 - **2026-12-10**：当前测评用 `python -m eval system` 一次复检六模块。抽取 30、任务分类 538、去重 206、检索 59 沿用 10 月封存；查题计划 50 条和 SQL 20 条是本次按委托阅读工具契约、并用 r295 冻结 facts 独立算出的标注，`human_verified` 仍为 false。检索只覆盖来源锚点。离线齐套不是完整 V1 语义通过。
 - **2026-12-09**：私有仓已带回语料和金标。今天先读 [AI 地图](../reference/ai-map.md)：公开仓只有代码，私有仓才有 `md/` 与 `data/gold`。r295 导出为 172 篇纳入、187 场、2,807 次提问、2,482 道标准题；本地空库 revision 0 不是这个数字。Windows 封存的金标文件用 `.gitattributes` 的 `eol=crlf` 保持原字节。`python -m eval census` 核对这份快照且不调用模型。完整 V1 语义门禁仍未通过。
 - **2026-11-02**：纯按题意找题、筛题、列题一律使用 `DIRECT_RESULT + SEARCH`、`final=true`，由主机直接交付完整回执，不再为复述题单调用 ANSWER。提示词 v18 与目标契约同步，取舍和未采用方案见[决策记录](../decisions/2026-11-02-direct-semantic-result.md)。

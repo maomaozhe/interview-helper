@@ -176,6 +176,8 @@ class QueryService:
                     continue
                 if scope.occurrences:
                     catalog["full_algorithm_companies"].append(company)
+            from interview_intelligence.taxonomy import load_taxonomy
+            catalog["topics"] = {l1: list(l2s.keys()) for l1, l2s in load_taxonomy().topics.items()}
         return catalog
 
     @staticmethod
@@ -854,6 +856,15 @@ class QueryService:
         session_state = deepcopy(run.state)
         for key in (workset_pages.STATE_KEY, "engineering_collection_authorization"):
             session_state.pop(key, None)
+        if (run.tool_calls == 0 and not run.requery_origin
+                and re.match(r"^(?:重新开始|新开|另开|清空(?:条件|筛选|范围)?)", run.request.message.strip())):
+            for key in ("filters", "list_request", "list_goal", "list_explicit_filters",
+                        "last_plan", "last_response", "last_count",
+                        "conversation_focus", "pending_clarification", "question_type_scope",
+                        "search_filter_scope", "query_scope_intent", "relevance_scope",
+                        "semantic_candidate_pages", "semantic_recall",
+                        "current_page_ids", "current_page_summary", "recent_messages"):
+                session_state.pop(key, None)
         if run.requery_origin.get("action") == "LIST" and run.tool_calls == 0:
             # A previous model's SQL list is a reference for replanning, not
             # another copy of the user's active filter constraints. Keep its
@@ -866,7 +877,7 @@ class QueryService:
                         session_state[key][name] = explicit.get(name, field.default)
             for key in ("question_type_scope", "search_filter_scope"):
                 session_state.pop(key, None)
-        focus = self.context_compiler.conversation_focus(run.state)
+        focus = self.context_compiler.conversation_focus(session_state)
         if focus:
             session_state["conversation_focus"] = focus
         context = {"message": run.request.message, "today": self.today().isoformat(),
@@ -1471,7 +1482,17 @@ class QueryService:
                         turn.state_after = deepcopy(run.state)
                 interrupted=type(error).__name__=="CancelledError" and not turn.cancel_requested
                 turn.status = "INTERRUPTED" if interrupted else "CANCELLED" if str(error)=="QUERY_CANCELLED" else "FAILED"
-                turn.error_code="QUERY_INTERRUPTED" if interrupted else str(error or "QUERY_FAILED")[:128]
+                if interrupted:
+                    error_code = "QUERY_INTERRUPTED"
+                elif isinstance(error, httpx.HTTPStatusError):
+                    error_code = f"MODEL_PROVIDER_HTTP_{error.response.status_code}"
+                elif isinstance(error, httpx.TimeoutException):
+                    error_code = "MODEL_PROVIDER_TIMEOUT"
+                elif isinstance(error, httpx.HTTPError):
+                    error_code = "MODEL_PROVIDER_UNAVAILABLE"
+                else:
+                    error_code = str(error or "QUERY_FAILED")[:128]
+                turn.error_code = error_code
                 turn.finished_at=now_utc()
                 self.journal.close_tools(session,turn,"CANCELLED" if turn.status=="CANCELLED" else "INTERRUPTED",turn.error_code)
                 self.journal.append(session,turn,"interrupted" if interrupted else "failed",{"code":turn.error_code,"partial":bool(turn.response)})

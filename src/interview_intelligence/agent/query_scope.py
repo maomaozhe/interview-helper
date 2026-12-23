@@ -17,7 +17,7 @@ _CONTINUATION = re.compile(
     r"^(?:再|继续|更多|还有|下一|下页|同上|同类|这些|这类|这批|其中|在这|在刚才|上面|刚才|前面|"
     r"重查|重新|那|它们|只看|只要|仅看|仅要|按|改按|不按|不再|不要|不限|取消|去掉|"
     r"我说的是|相关(?:的)?(?:再|继续|更多|还)|一共|总共|有多少|多少|前\s*\d|全部|所有|都要)")
-_NEW_GOAL = re.compile(r"^(?:换(?:个|一个|成|为|到|话题|方向)|改查|改找|另找|现在(?:查|找|看)|不聊|不看刚才)")
+_NEW_GOAL = re.compile(r"^(?:重新开始|新开|另开|清空(?:条件|筛选|范围)?|换(?:个|一个|成|为|到|话题|方向)|改查|改找|另找|现在(?:查|找|看)|不聊|不看刚才)")
 _SCENARIO = re.compile(r"场景|设计(?:题|类|问题)|系统设计|架构(?:题|设计)", re.I)
 _ALGORITHM = re.compile(r"算法|\balgorithm(?:ic|s)?\b|\bleetcode\b", re.I)
 _NEGATION = re.compile(r"(?:不(?:要|是|限|按|再)|别|排除|无需|不用|取消|去掉|不限于|not|exclude).{0,10}$", re.I)
@@ -326,7 +326,8 @@ def guard_plan(run, name, plan, explicit, *, structured=False):
     prior_filters = ((run.state.get("conversation_focus") or {}).get("filters") or {}) if continues_scope(run) else {}
     engineering, broad_engineering = engineering_collection_request(messages, plan.filters,
         prior_filters=prior_filters, group_by=plan.group_by if plan.action == "STATS" else None)
-    complete_engineering = engineering and (_ALL.search(text) or _COUNT.search(current) or plan.semantic_task == "ENGINEERING_DESIGN")
+    complete_text = re.sub(r"(?:全部|所有)方向", "方向", text)
+    complete_engineering = engineering and (_ALL.search(complete_text) or _COUNT.search(current) or plan.semantic_task == "ENGINEERING_DESIGN")
     candidate_opt_in = selected_candidate or retains_candidate_mode
     if candidate_opt_in and plan.semantic_task == "ENGINEERING_DESIGN":
         plan = plan.model_copy(update={"semantic_task": None})
@@ -399,7 +400,6 @@ def guard_plan(run, name, plan, explicit, *, structured=False):
     natural_scenario = bool(_SCENARIO.search(text)) and not exact_type
     explicit_type = explicit.get("question_type") is not None
     if natural_scenario and not explicit_type and not plan.semantic_task and plan.action in {"LIST", "COUNT", "STATS"}:
-        complete_text = re.sub(r"(?:全部|所有)方向", "方向", text)
         if plan.action != "LIST" or (_COMPLETE.search(complete_text) and not candidate_opt_in) or plan.review_statuses:
             # SEARCH cannot compute a semantic corpus total/global ranking, or
             # faithfully apply the SQL-only personal review filters.
@@ -419,6 +419,19 @@ def guard_plan(run, name, plan, explicit, *, structured=False):
                 "page_size": min(plan.page_size, plan.top_n or 50, 50), "group_by": "question"})
             name = "search_questions"
             policy["route_decision"] = "natural_task_requires_semantic_search"
+    if (plan.action == "LIST" and not plan.semantic_task and not plan.review_statuses
+            and plan.filters.topic_l1 is not None and "topic_l1" not in explicit
+            and plan.filters.topic_l2 is None and plan.filters.coding_focus is None
+            and plan.filters.response_form is None and plan.filters.question_type is None
+            and plan.filters.topic_l1.casefold() not in text.casefold()
+            and not _ALL.search(text) and not natural_scenario):
+        plan = plan.model_copy(update={"action": "SEARCH",
+            "filters": plan.filters.model_copy(update={"topic_l1": None}),
+            "search_query": text, "relevance_query": text, "top_n": None,
+            "page_size": min(plan.page_size, plan.top_n or 50, 50),
+            "group_by": "question", "final": True})
+        name = "search_questions"
+        policy["route_decision"] = "unmentioned_coarse_l1_requires_search"
     if plan.action == "SEARCH":
         policy["user_messages"] = semantic_messages(messages)
         policy["relevance"] = {"planned": plan.relevance_query,

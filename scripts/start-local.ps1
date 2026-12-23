@@ -55,8 +55,16 @@ if ($keepaliveTask.State -ne 'Running') {
 }
 Write-Host "WSL keepalive task: $keepaliveTaskName"
 
-$linuxProjectRoot = (& $wslPath -d $Distribution --exec wslpath -a -u $projectRoot | Out-String).Trim()
-if ($LASTEXITCODE -ne 0 -or -not $linuxProjectRoot.StartsWith('/')) {
+$previousOutputEncoding = [Console]::OutputEncoding
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+try {
+    $wslpathOut = (& $wslPath -d $Distribution --exec wslpath -a -u $projectRoot | Out-String)
+    $wslpathExit = $LASTEXITCODE
+} finally {
+    [Console]::OutputEncoding = $previousOutputEncoding
+}
+$linuxProjectRoot = ($wslpathOut -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_.StartsWith('/') } | Select-Object -Last 1)
+if ($wslpathExit -ne 0 -or -not $linuxProjectRoot) {
     throw 'Could not resolve this project directory inside WSL.'
 }
 

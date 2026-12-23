@@ -68,13 +68,47 @@ def test_runtime_state_and_applied_context_need_not_match_a_fault_noun_list(raw,
     "如果节点失联，正在执行的任务是不是会重复提交？",
     "假设投递恰好一次，还有必要保留幂等兜底吗？",
     "会不会出现这种情况，存储服务宕机，导致所有任务重新执行？",
+    "假如用的是集群 Redis，缓存穿透或者其他问题还存在吗？",
+    "Redis 分布式锁如果同时出现两个客户端抢占锁会怎么样？",
+    "此时读线程进来触发缓存构建，会发生什么一致性问题？",
 ])
 def test_given_hypothesis_can_ask_for_consequence_or_tradeoff_verification(raw):
     row = candidate(raw)
     payload = scenario_candidate_payload([row])[0]
-    ranges = [key for key in payload["scenario_ranges"] if key.startswith("s")]
-    assert ranges
-    assert any(scenario(row, key, key, "DIAGNOSIS")["status"] == "PASS" for key in ranges)
+    options = [key for key in payload["scenario_options"] if key.startswith("s")]
+    assert options
+    assert any(scenario(row, key, key, "DIAGNOSIS")["status"] == "PASS" for key in options)
+
+
+def test_scenario_options_exclude_canonical_q_ids_when_verified_original_exists():
+    row = candidate("10.用过rocketmq吗，如果自己设计一个延时消息队列，要考虑哪些点？",
+                    "用过 RocketMQ 吗？如果自己设计一个延时消息队列，需要考虑哪些点？")
+    payload = scenario_candidate_payload([row])[0]
+    assert not any(k.startswith("q") for k in payload["scenario_options"])
+    schema = ScenarioScopeResult.model_json_schema()
+    scenario_evidence_schema(schema, [payload])
+    for field in ("situation_evidence", "application_evidence"):
+        assert not any(k.startswith("q") for k in schema["$defs"]["ScenarioVerification"]["properties"][field]["enum"])
+    # Service crash phrasing during lock handling establishes a real runtime situation.
+    crash = candidate("你这个分布式锁，在做处理的过程中服务挂掉了（意外宕掉），这个时候怎么办？")
+    assert scenario(crash, "s0o1", "s0o2", "SOLUTION")["status"] == "PASS"
+    assert scenario(candidate("如何三端保证消息不重复？"), "s0o0", "s0o0", "SOLUTION")["status"] == "PASS"
+    assert scenario(candidate("为什么选用RabbitMQ"), "s0o0", "s0o0", "TRADEOFF")["status"] == "PASS"
+    assert scenario(candidate("同一时刻秒杀请求太多，你该如何去限流"), "s0o0", "s0o1", "SOLUTION")["status"] == "PASS"
+    assert scenario(candidate("详细说一下秒杀业务如何实现？"), "s0o0", "s0o0", "DESIGN")["status"] == "PASS"
+
+
+def test_scenario_primary_instructions_and_use_case_concept_rejection():
+    from interview_intelligence.search.reranker import LLMReranker
+    from interview_intelligence.search.scenario_scope import SCENARIO_PRIMARY_INSTRUCTIONS, concept_only_evidence
+    reranker = LLMReranker(client=object(), model="offline")
+    rows = [candidate("Redis热Key问题怎么解决？")]
+    assert SCENARIO_PRIMARY_INSTRUCTIONS in reranker._primary_request("redis场景题", rows)["messages"][0]["content"]
+    assert SCENARIO_PRIMARY_INSTRUCTIONS not in reranker._primary_request("OOM 的常见问法有哪些", rows)["messages"][0]["content"]
+    assert SCENARIO_PRIMARY_INSTRUCTIONS not in reranker._primary_request("工程场景设计题", rows)["messages"][0]["content"]
+    for raw in ("Redis 有哪些使用场景？", "ZSet 一般使用场景有哪些？", "什么情况下会使用 MQ？", "请详细讲讲消息队列。", "聊一聊 Kafka。"):
+        assert concept_only_evidence(candidate(raw))["status"] == "REJECT"
+    assert concept_only_evidence(candidate("高并发抢购场景下如何保证性能？")) is None
 
 
 @pytest.mark.parametrize("raw", [

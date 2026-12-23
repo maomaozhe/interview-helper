@@ -44,3 +44,13 @@ test('cancel works while the first status read is pending, before an SSE watcher
     await rejected;
   }
 });
+
+test('friendlyErrorReason maps normalized upstream HTTP codes without raw truncation', () => {
+  const fnStart = source.indexOf('function friendlyErrorReason(');
+  const fnEnd = source.indexOf('\nfunction appendStoredTurns(');
+  const ctx = vm.createContext({});
+  vm.runInContext(source.slice(fnStart, fnEnd), ctx);
+  assert.match(ctx.friendlyErrorReason('MODEL_PROVIDER_HTTP_401'), /HTTP 401/);
+  assert.match(ctx.friendlyErrorReason('MODEL_PROVIDER_HTTP_503'), /HTTP 503/);
+  assert.match(ctx.friendlyErrorReason('QUERY_RELEVANCE_UNAVAILABLE'), /语义核验未完成/);
+});

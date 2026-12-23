@@ -2,7 +2,7 @@
 id: ai-navigation-map
 status: current
 scope: both-repositories
-verified_at: 2026-12-09
+verified_at: 2026-12-23
 sources:
   - path: src/interview_intelligence/config.py
     symbols: [Settings, load_settings, discover_corpus_documents]
@@ -43,7 +43,7 @@ sources:
 | --- | --- |
 | `config/models.yaml`、`retrieval.yaml`、`scoring.yaml`、`pricing.yaml`、`aliases/*.yaml` | 运行时不加载。生效入口是 `Settings`、`analytics/ranking.py`、`company.py` |
 | `prompts/` 里最大的版本号 | 只有 `Settings.query_prompt_version` 指向的文件生效，现为 v18。旧文件留给重放 |
-| 重排候选 v42 / scope v25 | 工作区候选。2026-10-16 的 SSH 记录仍是 v15 / scope v6 |
+| 重排候选 v43 / scope v26 | 工作区候选，已在本机 WSL Docker 验证常见问题检索；2026-10-16 的 SSH 记录仍是 v15 / scope v6 |
 | `data/inbox/` | 未入库草稿，不是语料。链接中的会话 token 已删除。`discover_corpus_documents` 只收 Markdown，并排除 `issue.md` |
 | 离线测试通过 | 不证明真实模型语义通过。完整 V1 门禁仍是阻断 |
 

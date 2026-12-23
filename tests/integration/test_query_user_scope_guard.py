@@ -262,3 +262,55 @@ def test_pending_clarification_does_not_capture_a_new_self_contained_goal(new_go
         conversation_id=first.conversation_id)
     assert changed.result["facts"]["meta"]["user_scope_policy"]["user_messages"] == [new_goal]
     assert service.retriever.calls[-1]["relevance_query"] == new_goal
+
+
+def test_restart_phrase_clears_previous_conversation_scope():
+    _, _, _, service = fixture()
+    first = execute(service, "手撕代码有哪些题目", QuerySpec(action="SEARCH", search_query="手撕代码"))
+    second = execute(service, "只看二面", QuerySpec(action="SEARCH", search_query="手撕代码", filters={"round": "SECOND"}),
+        conversation_id=first.conversation_id)
+    assert second.result["facts"]["meta"]["user_scope_policy"]["user_messages"] == ["手撕代码有哪些题目", "只看二面"]
+    restarted = execute(service, "重新开始，算法题有哪些", QuerySpec(action="LIST", filters={"coding_focus": "ALGORITHM"}),
+        conversation_id=first.conversation_id)
+    assert restarted.result["facts"]["meta"]["user_scope_policy"]["user_messages"] == ["重新开始，算法题有哪些"]
+    # Explicit restart must also drop stale session filters/focus from model_context.
+    probe = service.begin(QueryRequest(message="重新开始，算法题有哪些", request_id="restart-ctx",
+        conversation_id=first.conversation_id))
+    ctx = service.model_context(probe)
+    assert "conversation_focus" not in ctx["session"]
+    assert "last_plan" not in ctx["session"]
+    assert ctx["session"]["recent_messages"] == []
+    assert "current_page_summary" not in ctx["session"]
+    service.fail(probe)
+
+
+def test_unmentioned_coarse_l1_list_reroutes_to_search_while_named_l1_stays_list():
+    _, _, _, service = fixture()
+    subtopic = execute(service, "JVM GC 垃圾回收常见面试题有哪些", QuerySpec(action="LIST", filters={"topic_l1": "Java"}))
+    assert subtopic.result["intent"] == "SEARCH"
+    assert subtopic.result["facts"]["meta"]["user_scope_policy"]["route_decision"] == "unmentioned_coarse_l1_requires_search"
+    assert subtopic.result["facts"]["meta"]["applied_filters"]["topic_l1"] is None
+    named = execute(service, "Java 题有哪些", QuerySpec(action="LIST", filters={"topic_l1": "Java"}))
+    assert named.result["intent"] == "LIST"
+    assert named.result["facts"]["meta"]["applied_filters"]["topic_l1"] == "Java"
+
+
+def test_all_directions_option_on_engineering_design_clarify_runs_search_without_second_clarify():
+    _, _, _, service = fixture()
+    first = execute(
+        service,
+        "工程场景设计题",
+        QuerySpec(
+            action="CLARIFY",
+            clarification="“工程场景设计题”范围比较宽，你想看哪个方向？",
+            clarification_options=["Agent 应用设计", "业务系统设计", "线上排障场景", "全部方向"],
+        ),
+    )
+    second = execute(
+        service,
+        "全部方向",
+        QuerySpec(action="SEARCH", search_query="工程场景设计题"),
+        conversation_id=first.conversation_id,
+    )
+    assert second.result["intent"] == "SEARCH"
+    assert second.result["facts"]["meta"]["user_scope_policy"]["route_decision"] != "qualified_engineering_collection_not_audited"

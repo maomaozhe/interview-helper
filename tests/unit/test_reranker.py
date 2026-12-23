@@ -282,7 +282,7 @@ def test_r14_schema_requests_only_scopes_and_query_quotes_but_not_numeric_self_g
     rows = LLMReranker(client=client, model="test")._rank_candidates("内存泄漏排查", [
         {"canonical_question_id": "a", "canonical_text": "内存泄漏的原因和预防"}])
     schema = requests[0]["response_format"]["json_schema"]
-    assert schema["name"] == "rerank_v42_source_activity_reference"
+    assert schema["name"] == "rerank_v43_broad_topic_and_source_task_enum"
     assert {"query_object_evidence", "query_focus_evidence"} <= set(schema["schema"]["required"])
     item = schema["schema"]["$defs"]["CandidateRank"]
     assert {"object_scope", "focus_scope"} <= set(item["required"])
@@ -745,7 +745,7 @@ def test_public_rerank_uses_two_calls_without_primary_judgment_in_verifier_input
         {"id": "c0", "question": candidates[1]["canonical_text"][:500]},
         {"id": "c1", "question": candidates[0]["canonical_text"]}]}
     schema = request["response_format"]["json_schema"]
-    assert schema["strict"] is True and schema["name"] == "scope_verify_v25_source_activity_reference"
+    assert schema["strict"] is True and schema["name"] == "scope_verify_v26_broad_topic_focus"
     item_schema = schema["schema"]["$defs"]["CandidateVerify"]
     assert set(item_schema["properties"]) == {"candidate_id", "keep", "reason"}
     assert item_schema["additionalProperties"] is False
@@ -754,7 +754,7 @@ def test_public_rerank_uses_two_calls_without_primary_judgment_in_verifier_input
     assert schema["schema"]["properties"]["verifications"]["minItems"] == 2
     assert schema["schema"]["properties"]["verifications"]["maxItems"] == 2
     audit = rows.audit
-    assert audit["scope_verifier_version"] == "scope_verify_v25_source_activity_reference"
+    assert audit["scope_verifier_version"] == "scope_verify_v26_broad_topic_focus"
     assert audit["scope_verification_status"] == "COMPLETE"
     assert len(audit["candidates"]) == 3
     assert [item["decision"] for item in audit["candidates"]] == ["ACCEPTED", "SCOPE_REJECTED", "BELOW_THRESHOLD"]
@@ -763,7 +763,7 @@ def test_public_rerank_uses_two_calls_without_primary_judgment_in_verifier_input
     assert audit["candidates"][1]["primary_diagnostic"]["decision"] == "ACCEPTED"
     assert audit["candidates"][1]["scope_verification_keep"] is False
     assert [log["operation_type"] for log in logs] == ["RERANK", "RERANK_VERIFY"]
-    assert [log["prompt_version"] for log in logs] == ["rerank_v42_source_activity_reference", "scope_verify_v25_source_activity_reference"]
+    assert [log["prompt_version"] for log in logs] == ["rerank_v43_broad_topic_and_source_task_enum", "scope_verify_v26_broad_topic_focus"]
     assert [log["input_tokens"] for log in logs] == [100, 200]
     assert [log["output_tokens"] for log in logs] == [10, 20]
     assert [log["model_revision"] for log in logs] == ["resolved-primary", "resolved-verify"]
@@ -802,7 +802,7 @@ def test_public_empty_candidate_pool_is_audited_without_any_model_call_or_invent
     client, logs = TwoStageClient(), []
     rows = LLMReranker(client=client, model="test", on_call=logs.append).rerank("无匹配候选", [])
     assert rows == [] and client.requests == logs == []
-    assert rows.audit["scope_verifier_version"] == "scope_verify_v25_source_activity_reference"
+    assert rows.audit["scope_verifier_version"] == "scope_verify_v26_broad_topic_focus"
     assert rows.audit["scope_verification_status"] == "NOT_REQUIRED"
     assert rows.audit["candidate_verification_status"] == "COMPLETE"
     assert rows.audit["invalid_candidate_count"] == rows.audit["scope_invalid_candidate_count"] == 0

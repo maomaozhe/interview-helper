@@ -1,0 +1,468 @@
+{
+  "schema": "live_case_suite_v1",
+  "id": "common-interview-live-v1",
+  "description": "End-to-end live evaluation suite covering 10 categories of real interview-prep queries against a running Interview Intelligence service. Privacy-safe: contains only query prompts and contract rubrics, no private corpus text.",
+  "cases": [
+    {
+      "id": "broad-oom",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "OOM 的常见问法有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 3,
+        "any_keywords": ["OOM", "oom", "内存溢出", "OutOfMemory"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 0,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "broad-threadpool",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "线程池相关的常见问法",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST"],
+        "min_items": 8,
+        "any_keywords": ["线程池", "ThreadPool", "线程", "拒绝策略", "核心线程"],
+        "min_keyword_hit_rate": 0.75,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "broad-mvcc",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "MVCC 常见的问法",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST"],
+        "min_items": 3,
+        "any_keywords": ["MVCC", "mvcc", "ReadView", "undo", "多版本", "快照读", "隔离级别"],
+        "min_keyword_hit_rate": 0.75,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "broad-rag",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "RAG 相关的面试题有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST"],
+        "min_items": 8,
+        "any_keywords": ["RAG", "rag", "检索", "召回", "向量", "分块", "chunk", "重排", "rerank", "知识库"],
+        "min_keyword_hit_rate": 0.75,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "broad-jvm-gc",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "JVM GC 垃圾回收常见面试题有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST"],
+        "min_items": 5,
+        "any_keywords": ["GC", "gc", "垃圾回收", "G1", "CMS", "ZGC", "FullGC", "Young", "JVM", "三色标记", "STW"],
+        "min_keyword_hit_rate": 0.75,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "broad-mysql-index",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "MySQL 索引和慢 SQL 相关的面试题有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST"],
+        "min_items": 8,
+        "any_keywords": ["索引", "慢", "SQL", "MySQL", "mysql", "B+", "覆盖索引", "最左", "回表", "explain", "执行计划", "调优"],
+        "min_keyword_hit_rate": 0.75,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "troubleshoot-memleak",
+      "category": "troubleshooting",
+      "kind": "chat",
+      "message": "线上内存上涨或内存泄漏排查类面试题",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 3,
+        "any_keywords": ["内存", "泄漏", "泄露", "OOM", "oom", "上涨", "排查", "ThreadLocal", "堆", "dump", "FullGC"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "troubleshoot-cache-consistency",
+      "category": "troubleshooting",
+      "kind": "chat",
+      "message": "缓存和数据库一致性相关的面试题有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 5,
+        "any_keywords": ["缓存", "一致性", "Redis", "redis", "MySQL", "mysql", "数据库", "双写", "延迟双删"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "troubleshoot-deadlock",
+      "category": "troubleshooting",
+      "kind": "chat",
+      "message": "死锁相关的面试题有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 3,
+        "any_keywords": ["死锁", "锁", "deadlock", "间隙锁", "行锁"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "scenario-redis",
+      "category": "scenario",
+      "kind": "chat",
+      "message": "redis场景题",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 5,
+        "any_keywords": ["Redis", "redis", "缓存", "锁", "击穿", "穿透", "雪崩", "一致性", "热", "大key", "大 key", "并发", "集群", "淘汰"],
+        "min_keyword_hit_rate": 0.8,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "scenario-mq",
+      "category": "scenario",
+      "kind": "chat",
+      "message": "mq场景题目",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 5,
+        "any_keywords": ["MQ", "mq", "消息", "队列", "Kafka", "kafka", "RocketMQ", "RabbitMQ", "积压", "堆积", "丢失", "顺序", "重复", "幂等", "乱序"],
+        "min_keyword_hit_rate": 0.8,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "scenario-high-concurrency",
+      "category": "scenario",
+      "kind": "chat",
+      "message": "高并发限流或秒杀相关的场景题",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 3,
+        "any_keywords": ["并发", "限流", "秒杀", "抢购", "熔断", "降级", "锁", "削峰", "超卖", "QPS", "流量", "令牌桶"],
+        "min_keyword_hit_rate": 0.75,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "design-agent",
+      "category": "system_design",
+      "kind": "chat",
+      "message": "agent工程设计题",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST"],
+        "min_items": 5,
+        "any_keywords": ["Agent", "agent", "MCP", "mcp", "工具", "记忆", "上下文", "Skill", "ReAct", "智能体", "Function", "调度", "评测"],
+        "min_keyword_hit_rate": 0.7,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "design-engineering",
+      "category": "system_design",
+      "kind": "chat",
+      "message": "工程场景设计题",
+      "expect": {
+        "allowed_routes": ["SEARCH", "LIST", "CLARIFY"]
+      },
+      "follow_up_on_clarify": {
+        "message": "全部方向",
+        "expect": {
+          "allowed_routes": ["SEARCH", "LIST"],
+          "min_items": 8,
+          "verify_detail_sample": 3
+        }
+      }
+    },
+    {
+      "id": "design-leaderboard",
+      "category": "system_design",
+      "kind": "chat",
+      "message": "给我工程系统设计题，类似设计一个排行榜这种",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 5,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "algo-bytedance",
+      "category": "algorithm_coding",
+      "kind": "chat",
+      "message": "字节的算法题",
+      "expect": {
+        "allowed_routes": ["LIST", "SEARCH"],
+        "min_items": 10,
+        "required_company": "字节",
+        "verify_detail_sample": 5
+      }
+    },
+    {
+      "id": "algo-top10",
+      "category": "algorithm_coding",
+      "kind": "chat",
+      "message": "前 10 个频率最高的算法题",
+      "expect": {
+        "allowed_routes": ["LIST"],
+        "exact_items": 10,
+        "sorted_by_frequency_desc": true,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "coding-handwrite",
+      "category": "algorithm_coding",
+      "kind": "chat",
+      "message": "手撕代码有哪些题目",
+      "expect": {
+        "allowed_routes": ["LIST"],
+        "min_items": 5,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "coding-sql",
+      "category": "algorithm_coding",
+      "kind": "chat",
+      "message": "手写 SQL 有哪些题目",
+      "expect": {
+        "allowed_routes": ["LIST"],
+        "min_items": 1,
+        "verify_detail_sample": 2
+      }
+    },
+    {
+      "id": "sql-redis-top10",
+      "category": "sql_analytics",
+      "kind": "chat",
+      "message": "Redis 频率最高的 10 道题",
+      "expect": {
+        "allowed_routes": ["LIST"],
+        "exact_items": 10,
+        "sorted_by_frequency_desc": true,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "sql-count-redis",
+      "category": "sql_analytics",
+      "kind": "chat",
+      "message": "Redis 有多少道题",
+      "expect": {
+        "allowed_routes": ["COUNT"],
+        "min_canonical_count": 50,
+        "max_canonical_count": 500,
+        "min_occurrence_count": 50
+      }
+    },
+    {
+      "id": "sql-stats-company",
+      "category": "sql_analytics",
+      "kind": "chat",
+      "message": "按公司统计题目出现次数",
+      "expect": {
+        "allowed_routes": ["STATS", "ANSWER"],
+        "min_items_or_answer_keywords": {
+          "min_items": 5,
+          "keywords": ["字节", "百度", "腾讯", "阿里", "美团"],
+          "min_keywords": 2
+        }
+      }
+    },
+    {
+      "id": "sql-byte-redis",
+      "category": "sql_analytics",
+      "kind": "chat",
+      "message": "字节的 Redis 题有哪些",
+      "expect": {
+        "allowed_routes": ["LIST"],
+        "min_items": 5,
+        "required_company": "字节",
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "multiturn-redis-list-count",
+      "category": "multi_turn",
+      "kind": "chat_multi_turn",
+      "turns": [
+        {
+          "message": "Redis 高频问题有哪些",
+          "expect": {
+            "allowed_routes": ["LIST"],
+            "min_items": 10
+          }
+        },
+        {
+          "message": "一共有多少道题",
+          "expect": {
+            "allowed_routes": ["COUNT"],
+            "min_canonical_count": 50,
+            "max_canonical_count": 500,
+            "min_occurrence_count": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "multiturn-list-details",
+      "category": "multi_turn",
+      "kind": "chat_multi_turn",
+      "turns": [
+        {
+          "message": "前 3 个高频算法题",
+          "expect": {
+            "allowed_routes": ["LIST"],
+            "exact_items": 3
+          }
+        },
+        {
+          "message": "展开第一题的原文",
+          "expect": {
+            "allowed_routes": ["DETAILS", "ANSWER"],
+            "min_items": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "multiturn-inherit-and-reset",
+      "category": "multi_turn",
+      "kind": "chat_multi_turn",
+      "turns": [
+        {
+          "message": "手撕代码有哪些题目",
+          "expect": {
+            "allowed_routes": ["LIST"],
+            "min_items": 5
+          }
+        },
+        {
+          "message": "只看二面",
+          "expect": {
+            "allowed_routes": ["LIST"],
+            "min_items": 1
+          }
+        },
+        {
+          "message": "重新开始，算法题有哪些",
+          "expect": {
+            "allowed_routes": ["LIST"],
+            "min_items": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "compound-redis-fast",
+      "category": "compound_synthesis",
+      "kind": "chat",
+      "message": "解释一下 Redis 为什么快，并列出题库里相关的面试原题",
+      "expect": {
+        "allowed_routes": ["ANSWER", "SEARCH", "SYNTHESIS"],
+        "min_answer_chars": 80,
+        "min_cited_or_items": 1,
+        "answer_any_keywords": ["内存", "单线程", "IO", "I/O", "多路复用", "数据结构"]
+      }
+    },
+    {
+      "id": "compound-cache-penetration-vs-breakdown",
+      "category": "compound_synthesis",
+      "kind": "chat",
+      "message": "缓存击穿和缓存穿透的区别是什么，题库里有哪些相关面试题",
+      "expect": {
+        "allowed_routes": ["ANSWER", "SEARCH", "SYNTHESIS"],
+        "min_answer_chars": 80,
+        "min_cited_or_items": 1,
+        "answer_any_keywords": ["热点", "不存在", "布隆", "互斥锁", "空值"]
+      }
+    },
+    {
+      "id": "negative-quantum",
+      "category": "negative_out_of_corpus",
+      "kind": "chat",
+      "message": "量子纠错码有哪些面试问法",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "max_items": 0,
+        "max_invalid_candidates": 0
+      }
+    },
+    {
+      "id": "negative-mars",
+      "category": "negative_out_of_corpus",
+      "kind": "chat",
+      "message": "火星殖民地核聚变推进器相关的面试题有哪些",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "max_items": 0,
+        "max_invalid_candidates": 0
+      }
+    },
+    {
+      "id": "library-dist-lock-hybrid-rerank",
+      "category": "library_direct_search",
+      "kind": "library_search",
+      "query": "分布式锁",
+      "pipeline": "HYBRID_RERANK",
+      "expect": {
+        "min_items": 5,
+        "any_keywords": ["分布式锁", "锁", "Redis", "Redisson", "ZK", "ZooKeeper"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 0,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "library-oom-hybrid-rerank",
+      "category": "library_direct_search",
+      "kind": "library_search",
+      "query": "OOM",
+      "pipeline": "HYBRID_RERANK",
+      "expect": {
+        "min_items": 3,
+        "any_keywords": ["OOM", "oom", "内存溢出", "OutOfMemory", "内存泄漏", "内存占用", "堆内存"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 0,
+        "verify_detail_sample": 3
+      }
+    },
+    {
+      "id": "library-cache-bm25",
+      "category": "library_direct_search",
+      "kind": "library_search",
+      "query": "缓存穿透",
+      "pipeline": "BM25",
+      "expect": {
+        "min_items": 3,
+        "any_keywords": ["穿透", "缓存"],
+        "min_keyword_hit_rate": 0.8,
+        "verify_detail_sample": 2
+      }
+    }
+  ]
+}

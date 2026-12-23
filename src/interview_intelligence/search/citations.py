@@ -11,11 +11,11 @@ PRIMARY_EVIDENCE_INSTRUCTIONS = (
     "object_evidence和focus_evidence填写该题的片段编号（如q0），不要重新抄写或改写引文。"
     "宿主按当前candidate_id解析编号为原文，其他候选和source_context的编号不能借用。"
     "对象编号须支持当前限定对象，任务编号须支持当前限定动作/现象；不因存在编号就判相关。"
-    "task_evidence也填写本题的片段编号：qN来自question，s0oN来自第0条VERIFIED原问，"
-    "s0bN/s0aN来自该条前文/后文，其他条依次s1等。不要重新抄写、拼接或加省略号。"
-    "DESIGN_TASK/ALGORITHM_TASK只能选question或VERIFIED original_question，不能借前后文证明建设或算法任务；"
-    "其他任务类型可选适用于当前题的VERIFIED上下文标记。证据不足用空字符串。"
-    "存在VERIFIED原问时，正向任务优先选该原问编号；标准题改写片段只有逐字存在同一原问才可作任务证据。"
+    "task_evidence也填写本题的片段编号，不要重新抄写、拼接或加省略号："
+    "只要本题存在VERIFIED original_question，无论相关与否都必须从本题的sNoM（如s0o0，负类可选s0bM/s0aM）选择，或留空字符串\"\"，不要填qN；"
+    "仅当本题没有VERIFIED原问时才可填本题的qN。"
+    "DESIGN_TASK/ALGORITHM_TASK只能选VERIFIED original_question（无原问时选qN），不能借sNbM/sNaM前后文证明建设或算法任务；"
+    "其他任务类型可选适用于当前题的VERIFIED上下文标记。明显无关或证据不足的候选直接填空字符串\"\"。"
     "query_task_evidence及其他query证据仍按原query摘取。"
 )
 
@@ -251,9 +251,13 @@ def evidence_choice_schema(schema, payload):
     choices = sorted({key for item in payload for key in item["canonical_evidence_options"]})
     for field in ("object_evidence", "focus_evidence"):
         schema["$defs"]["CandidateRank"]["properties"][field]["enum"] = ["", *choices]
-    task_choices = sorted({key for item in payload for key, value in item["task_evidence_options"].items()
-                           if value.get("task_authoritative") or (value["source"] in {"context_before", "context_after"}
-                               and (not requires_verified_original(item) or verified_originals(item)))})
+    task_choices = sorted({
+        key for item in payload for key, value in item["task_evidence_options"].items()
+        if (value["source"] == "original_question"
+            or (value["source"] == "question" and value.get("task_authoritative") and not verified_originals(item))
+            or (value["source"] in {"context_before", "context_after"}
+                and (not requires_verified_original(item) or verified_originals(item))))
+    })
     schema["$defs"]["CandidateRank"]["properties"]["task_evidence"]["enum"] = ["", *task_choices]
 
 

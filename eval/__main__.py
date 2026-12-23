@@ -48,6 +48,14 @@ def main(argv=None):
     system.add_argument("--gold-root", type=Path, default=Path("."))
     system.add_argument("--catalog", type=Path)
     system.add_argument("--output", type=Path, required=True)
+    live = commands.add_parser("live-cases", help="对运行中的本地或目标服务执行多类别端到端实时评测（不污染个人复习/使用统计）")
+    live.add_argument("--base-url", default="http://127.0.0.1:8000")
+    live.add_argument("--suite", type=Path)
+    live.add_argument("--output", type=Path, required=True)
+    live.add_argument("--categories", nargs="*")
+    live.add_argument("--case-ids", nargs="*")
+    live.add_argument("--timeout", type=float, default=300.0)
+    live.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "preflight":
@@ -78,6 +86,17 @@ def main(argv=None):
         elif args.command == "system":
             from eval.system import write_system_report
             result = write_system_report(args.gold_root, args.output, args.catalog)
+        elif args.command == "live-cases":
+            from eval.live_cases import run_live_cases
+            result = run_live_cases(
+                base_url=args.base_url,
+                suite_path=args.suite,
+                output=args.output,
+                categories=args.categories,
+                case_ids=args.case_ids,
+                timeout_seconds=args.timeout,
+                verbose=not args.quiet,
+            )
         elif args.command == "profile-latency":
             from eval.latency import compare_latency
             result = compare_latency(args.before, args.after)

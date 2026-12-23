@@ -274,3 +274,22 @@ def test_optional_repair_time_policy_reaches_durable_partial_receipt(tmp_path, m
     assert durable["status"] == ("SUCCEEDED" if successful else "FAILED")
     assert durable["events"][-1]["type"] == ("completed" if successful else "failed")
     assert ranker.attempts == (0 if repair_mode == "short-time" else 1)
+
+
+def test_fail_normalizes_upstream_http_status_error_without_leaking_url(tmp_path):
+    import httpx
+
+    class Planner:
+        def plan(self, run, context):
+            return QuerySpec(action="LIST")
+
+    _, db, _, service = app_fixture(tmp_path, Planner(), object())
+    run = service.begin(QueryRequest(message="Redis 高频题", request_id="http-401-norm"))
+    req = httpx.Request("POST", "https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions")
+    resp = httpx.Response(401, request=req)
+    service.fail(run, httpx.HTTPStatusError("Client error '401 Unauthorized' for url ...", request=req, response=resp))
+    with db.session() as session:
+        turn = session.get(AgentTurn, run.id)
+        assert turn.status == "FAILED"
+        assert turn.error_code == "MODEL_PROVIDER_HTTP_401"
+        assert "http" not in turn.error_code.lower() or turn.error_code == "MODEL_PROVIDER_HTTP_401"

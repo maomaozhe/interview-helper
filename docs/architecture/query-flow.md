@@ -2,7 +2,7 @@
 id: architecture-query-flow
 status: current
 scope: workspace
-verified_at: 2026-10-26
+verified_at: 2026-12-23
 sources:
   - path: src/interview_intelligence/agent/goal_contract.py
     symbols: [UserGoal, bind_goal, completion_for, restore_completion, evidence_by_ordinal]
@@ -262,7 +262,7 @@ ANSWER 不向题库新增题目或标准答案，最多引用当前页 10 题，
 
 `catalog_selection_audit` 独立记录完整目录 hash、数量、projection fence、完整请求/schema/output 的保守预算与 prepared hash、软提名 ID、实际应用及 fallback，不伪装成 ES 排名。`attempted` 只表示进入筛选调用分支，`provider_admitted` 才表示经过共享 gate 进入 client；失败仍留回调和保守 charge。两种私有审计都不送入主排/核验模型或快照后页。整轮按当前配置（默认24 calls / 256k / 600秒）逐阶段实际结算再准入；一次目录请求可容纳不证明新 50 题的原问主排/范围核验也可容纳。后续核验预算不足时，已选候选保留为 PENDING。
 
-同一 host scope 进入主排和独立范围复核。工作区候选为 `rerank_v42_source_activity_reference` / `scope_verify_v25_source_activity_reference`，以当前原问的交付单位、业务活动、目标及授权领域排除证据核查；紧凑 wire/schema 仍须绑定最终候选身份验证，不能以减少字段改变语义或省略授权。范围判断冲突、证据不足或核验异常在预算内有界补核验，仍未决的候选以 `relevance_scope_status=PENDING`、原因和同一 hash 保留；确认项为 CONFIRMED。它与语料归属审核的 `semantic_verification` 是两个维度，不能相互代替，待核验项也不冒充已确认结果。
+同一 host scope 进入主排和独立范围复核。工作区候选为 `rerank_v43_broad_topic_and_source_task_enum` / `scope_verify_v26_broad_topic_focus`（在 v42/v25 基础上：有 VERIFIED 原问时主排 `task_evidence` 与场景 `scenario_options` 枚举排除标准题 `qN`；宽主题问法保留围绕目标对象的具体考题；纯场景查询向主排同步注入实战/场景定义），以当前原问的交付单位、业务活动、目标及授权领域排除证据核查；紧凑 wire/schema 仍须绑定最终候选身份验证，不能以减少字段改变语义或省略授权。范围判断冲突、证据不足或核验异常在预算内有界补核验，仍未决的候选以 `relevance_scope_status=PENDING`、原因和同一 hash 保留；确认项为 CONFIRMED。它与语料归属审核的 `semantic_verification` 是两个维度，不能相互代替，待核验项也不冒充已确认结果。
 
 `business_scope_v7_source_activity_reference` 将证据结论分成 POSITIVE、NEGATIVE、INSUFFICIENT。业务正证另以 `business_activity_evidence`（wire `p`）绑定实际要求实现的业务行为、状态或处理结果，技术吞吐、隔离等指标不能单独替代业务活动；同一充分原句可复用，不要求不同引文。技术负证必须落地所问技术产物与技术能力，不能只凭背景使用者、泛化动作或缺少建设动词排除。混合平台、所选片段过短或跨字段冲突保持待核验，并在原预算内按同源证据补核验。来源加载器存在即对每个候选设置 `source_context_required=true`；来源版本、required 标记或上下文契约已存在但原问为空、缺失或无效时，不回退标准题证明。只有确无来源契约的旧直接调用保留 canonical-only 行为。
 
@@ -292,7 +292,7 @@ v40 允许范围阶段用新的、逐字落地于同一原问的对象与关注�
 
 公开 `candidate_workset_progress` 分开给出候选总数、已处理、未处理、确认、待核验及排除数；候选总数不是业务题总数。选择全量后的重查保留目标和模式，筛选变化在完整资格集合内重建，页大小变化可复用现有工集，新目标清理旧状态。聊天和题库页从持久化回执恢复继续核验/缓存翻页按钮；模型投影只保留经校验的聚合及状态，私有 manifest、逐题状态表、原话授权和 cursor 不进入模型上下文。
 
-这些是当前工作区候选，v42仍在完成工程与真实验收，尚未部署；线上仍为 rerank v15 / scope v6。v41首组真实23题精确分类17/23，严格门禁未通过，原gold与评分器保留；不得以离线通过代替真实语义验收。既有 SQL 工程全集路径独立保留：10-16 的 r295/i295/a32 回执覆盖 320 道可见题（301 确认、19 待核验），不受普通 SEARCH 的 50 候选预算限制，见 [SSH 发布证据](../deployment-ssh.md#当前发布版本)。
+这些是当前工作区候选，v43 已在本机 WSL Docker 部署并完成多类常见问题联调，但尚未部署至 SSH，也未通过完整 V1 冻结金标语义门禁；SSH 线上仍为 rerank v15 / scope v6。v41首组真实23题精确分类17/23，严格门禁未通过，原gold与评分器保留；不得以离线通过或开发联调代替完整 V1 语义验收。既有 SQL 工程全集路径独立保留：10-16 的 r295/i295/a32 回执覆盖 320 道可见题（301 确认、19 待核验），不受普通 SEARCH 的 50 候选预算限制，见 [SSH 发布证据](../deployment-ssh.md#当前发布版本)。
 
 请求 HYBRID_RERANK 而核验不可用时，QueryService 不把未核验候选确证为成功匹配；明确业务候选路径的预算不足项仍可作为 PENDING 保存及分页。
 SQL eligibility 已证明空集时，不调用检索或模型，返回可重放的成功空结果并记录 `verification_basis=empty_sql_scope`；这不代表执行过模型核验。存在 eligible 题目但核验失败时仍拒绝成功。
