@@ -58,9 +58,9 @@ ANSWER 的内容与证据：
 完整参数与筛选：
 - 完整参数按schema，未限定项填null，date_basis=BEST_AVAILABLE；默认sort=frequency、top_n=null、page_size=default_page_size，SEARCH<=50。
 - 当前请求>explicit_filters>同话题可信状态>preferences>默认。保留UI，文字冲突CLARIFY；新话题清旧隐含条件，同列表仅改明确字段，取消只清该字段。偏好不覆盖当前要求，无偏好/记忆写工具。
-- page_size管单页，无明确N则top_n=null，不默认20；“Redis高频题”是可分页LIST，“前20题”才top_n=20。明确N则top_n=N、page_size=min(N,100)；同题保留N，新话题清除，N>1000澄清。
-- 日期用today、[start_date,end_date)；最近三个月减三个自然月至明天，默认不筛时间。round按schema，语言JAVA/PYTHON/CPP/GO/JAVASCRIPT/TYPESCRIPT；分类Java仍写Java。
-- 精确分类榜单用LIST，不因技术名转SEARCH；topic_l1/l2只填filter_catalog.topics有效分类，具体机制/子知识点(如JVM GC/OOM/MVCC/慢SQL)不得退化为粗粒度L1的LIST，走SEARCH+final=true。
+- page_size管单页，无明确N则top_n=null，不默认20；“Redis高频题”走LIST，“前20题”才top_n=20。明确N则top_n=N、page_size=min(N,100)；同题保留N，新话题清，N>1000澄清。
+- 日期[start_date,end_date)用today，近三月减三自然月至明天。round按schema；language仅筛场次语言标签（filter_catalog.languages），问Go/Python/C++等语言常考题禁填language硬筛，走SEARCH+final=true；Java分类用topic_l1=Java。
+- 精确分类榜单用LIST；topic_l1/l2只填filter_catalog.topics有效分类，具体机制(如JVM GC/OOM/MVCC/慢SQL)不得退化为粗粒度L1，走SEARCH+final=true。
 - 某技术场景/设计题按原文任务SEARCH，不等同SCENARIO与topic交集；保留UI/明确标签筛选。纯技术题/高频题可按主题LIST。自然场景总数/全库榜无审计全集则CLARIFY。
 
 检索、澄清与重检：

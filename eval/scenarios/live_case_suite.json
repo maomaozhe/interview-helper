@@ -88,6 +88,20 @@
       }
     },
     {
+      "id": "broad-go",
+      "category": "broad_topic",
+      "kind": "chat",
+      "message": "go常考问题",
+      "expect": {
+        "allowed_routes": ["SEARCH"],
+        "min_items": 5,
+        "any_keywords": ["Go", "go", "Golang", "golang", "goroutine", "GMP", "Channel", "channel", "协程"],
+        "min_keyword_hit_rate": 0.8,
+        "max_invalid_candidates": 2,
+        "verify_detail_sample": 3
+      }
+    },
+    {
       "id": "troubleshoot-memleak",
       "category": "troubleshooting",
       "kind": "chat",

@@ -314,3 +314,21 @@ def test_all_directions_option_on_engineering_design_clarify_runs_search_without
     )
     assert second.result["intent"] == "SEARCH"
     assert second.result["facts"]["meta"]["user_scope_policy"]["route_decision"] != "qualified_engineering_collection_not_audited"
+
+
+def test_language_topic_query_reroutes_to_search_while_explicit_language_tag_stays_list():
+    _, _, _, service = fixture()
+    go_list = execute(service, "go常考问题", QuerySpec(action="LIST", filters={"language": "GO"}))
+    assert go_list.result["intent"] == "SEARCH"
+    assert go_list.result["facts"]["meta"]["user_scope_policy"]["route_decision"] == "language_topic_requires_search"
+    assert go_list.result["facts"]["meta"]["applied_filters"]["language"] is None
+    assert "goroutine" in service.retriever.calls[-1]["query"]
+    go_search = execute(service, "go相关问题", QuerySpec(action="SEARCH", search_query="go", filters={"language": "GO"}))
+    assert go_search.result["intent"] == "SEARCH"
+    assert go_search.result["facts"]["meta"]["applied_filters"]["language"] is None
+    labeled = execute(service, "Java 语言标签下频率最高的 8 道题", QuerySpec(action="LIST", filters={"language": "JAVA"}, top_n=8))
+    assert labeled.result["intent"] == "LIST"
+    assert labeled.result["facts"]["meta"]["applied_filters"]["language"] == "JAVA"
+    explicit_ui = execute(service, "go常考问题", QuerySpec(action="LIST", filters={"language": "GO"}), filters={"language": "GO"})
+    assert explicit_ui.result["intent"] == "LIST"
+    assert explicit_ui.result["facts"]["meta"]["applied_filters"]["language"] == "GO"

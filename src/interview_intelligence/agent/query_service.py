@@ -176,6 +176,9 @@ class QueryService:
                     continue
                 if scope.occurrences:
                     catalog["full_algorithm_companies"].append(company)
+            raw_langs = session.scalars(select(Interview.language_tags).select_from(_active_from())
+                .where(*_conditions(FilterSpec()))).all()
+            catalog["languages"] = sorted({str(tag) for tags in raw_langs if isinstance(tags, list) for tag in tags if tag})
             from interview_intelligence.taxonomy import load_taxonomy
             catalog["topics"] = {l1: list(l2s.keys()) for l1, l2s in load_taxonomy().topics.items()}
         return catalog

@@ -26,6 +26,15 @@ _ENGINEERING = re.compile(r"(?:工程(?:系统|场景)?|业务系统|后端系�
 _BROAD_ENGINEERING = re.compile(r"工程(?:系统|场景)?(?:的)?设计(?:题|类|问题|集合)|系统设计题", re.I)
 _ALL = re.compile(r"全库|全集|全部|所有|完整|全量|穷尽", re.I)
 _COUNT = re.compile(r"多少|几道|数量|总数|总共|一共", re.I)
+_LANGUAGE_SESSION_CUE = re.compile(r"语言标签|岗位|方向|开发工程师|实习生|\blanguage\b", re.I)
+_LANGUAGE_RECALL_HINTS = {
+    "GO": "Go Golang goroutine GMP Channel 协程",
+    "PYTHON": "Python GIL 协程 装饰器 垃圾回收",
+    "CPP": "C++ CPP 指针 智能指针 虚函数 STL",
+    "JAVASCRIPT": "JavaScript JS 事件循环 闭包 原型链 Promise",
+    "TYPESCRIPT": "TypeScript TS 泛型 类型",
+    "JAVA": "Java JVM 并发 集合 线程池",
+}
 _ROUND_NAMES = {
     "FIRST": ("第一轮", "第1轮", "第一面", "1面", "一面", "首轮"),
     "SECOND": ("第二轮", "第2轮", "第二面", "2面", "二面"),
@@ -432,6 +441,36 @@ def guard_plan(run, name, plan, explicit, *, structured=False):
             "group_by": "question", "final": True})
         name = "search_questions"
         policy["route_decision"] = "unmentioned_coarse_l1_requires_search"
+    if (plan.action == "LIST" and not plan.semantic_task and not plan.review_statuses
+            and plan.filters.language is not None and "language" not in explicit
+            and plan.filters.topic_l1 is None and plan.filters.topic_l2 is None
+            and plan.filters.coding_focus is None and plan.filters.response_form is None
+            and plan.filters.question_type is None and plan.filters.job_family is None
+            and plan.filters.position is None and not _LANGUAGE_SESSION_CUE.search(text)
+            and not natural_scenario):
+        lang_key = str(getattr(plan.filters.language, "value", plan.filters.language)).upper()
+        hint = _LANGUAGE_RECALL_HINTS.get(lang_key, lang_key)
+        recall_query = f"{text} {hint}" if hint.lower() not in text.lower() else text
+        plan = plan.model_copy(update={"action": "SEARCH",
+            "filters": plan.filters.model_copy(update={"language": None}),
+            "search_query": recall_query[:500], "relevance_query": text, "top_n": None,
+            "page_size": min(plan.page_size, plan.top_n or 50, 50),
+            "group_by": "question", "final": True})
+        name = "search_questions"
+        policy["route_decision"] = "language_topic_requires_search"
+    if (plan.action == "SEARCH" and plan.filters.language is not None and "language" not in explicit
+            and plan.filters.job_family is None and plan.filters.position is None
+            and not _LANGUAGE_SESSION_CUE.search(text)):
+        lang_key = str(getattr(plan.filters.language, "value", plan.filters.language)).upper()
+        hint = _LANGUAGE_RECALL_HINTS.get(lang_key, "")
+        sq = (plan.search_query or text).strip()
+        if hint and not any(tok.lower() in sq.lower() for tok in hint.split()[1:3]):
+            sq = f"{sq} {hint}"
+        plan = plan.model_copy(update={
+            "filters": plan.filters.model_copy(update={"language": None}),
+            "search_query": sq[:500],
+        })
+        policy.setdefault("removed_model_filters", {})["language"] = lang_key
     if plan.action == "SEARCH":
         policy["user_messages"] = semantic_messages(messages)
         policy["relevance"] = {"planned": plan.relevance_query,
